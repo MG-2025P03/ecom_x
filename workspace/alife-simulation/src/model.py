@@ -10,30 +10,21 @@ from agents import ChimpanzeeAgent, BonoboAgent  # Import your agent classes
 
 class ALifeModel(Model):
     """A model with a certain number of agents."""
-    def __init__(self, num_chimpanzees, num_bonobos, max_age):
+    def __init__(self, num_chimpanzees, num_bonobos, max_age, width=300, height=100):
         self.max_age = max_age  # Store the maximum age
         self.num_agents = num_chimpanzees + num_bonobos
-        self.grid = MultiGrid(10, 10, True)
+        self.width = width  # Set grid width
+        self.height = height  # Set grid height
+        self.grid = MultiGrid(self.width, self.height, True)
         self.schedule = RandomActivation(self)
         self.agent_id_counter = 0  # Initialize the ID counter
 
-        # Create Chimpanzee agents
-        for i in range(num_chimpanzees):
-            agent = ChimpanzeeAgent(self, unique_id=self.next_id(), gender="male" if i % 2 == 0 else "female", max_age=self.max_age)
-            self.schedule.add(agent)
-            # Add agents to the grid
-            x = self.random.randrange(self.grid.width)
-            y = self.random.randrange(self.grid.height)
-            self.grid.place_agent(agent, (x, y))
+        # Define the river's position (for example, at row 5)
+        self.river_row = height // 2  # Place the river in the middle of the grid
 
-        # Create Bonobo agents
-        for i in range(num_bonobos):
-            agent = BonoboAgent(self, unique_id=self.next_id(), gender="female" if i % 2 == 0 else "male", max_age=self.max_age)
-            self.schedule.add(agent)
-            # Add agents to the grid
-            x = self.random.randrange(self.grid.width)
-            y = self.random.randrange(self.grid.height)
-            self.grid.place_agent(agent, (x, y))
+        # Create agents
+        self.create_agents(num_chimpanzees, ChimpanzeeAgent, "male", "female")
+        self.create_agents(num_bonobos, BonoboAgent, "female", "male")
 
         # Data collector to gather statistics
         self.datacollector = DataCollector(
@@ -49,12 +40,23 @@ class ALifeModel(Model):
                 "Parent_Male": "parent_male",
                 "Parent_Female": "parent_female",
                 "Partner": "partner",
-                "Activity": "activity"  # Adding activity to data collection
+                # Removed "Activity" from data collection
             }
         )
 
         # Activity log collector
         self.activity_log = []  # Initialize a list to collect activity logs
+
+    def create_agents(self, num_agents, agent_class, gender1, gender2):
+        """Create agents of a specific class and add them to the model."""
+        for i in range(num_agents):
+            gender = gender1 if i % 2 == 0 else gender2  # Alternate genders
+            agent = agent_class(self, unique_id=self.next_id(), gender=gender, max_age=self.max_age)
+            self.schedule.add(agent)
+            # Add agents to the grid
+            x = self.random.randrange(self.grid.width)
+            y = self.random.randrange(self.grid.height)
+            self.grid.place_agent(agent, (x, y))
 
     def next_id(self):
         """Generate the next unique ID for an agent."""
@@ -65,11 +67,17 @@ class ALifeModel(Model):
         """Advance the model by one step."""
         step_number = self.schedule.time + 1  # Get the current step number (incremented for display)
 
-        # Call each agent's step method with the current step number
         for agent in self.schedule.agents:
             agent.step(step_number)  # Pass the current step number to each agent
 
-            # Collect activity for each agent
+            # Check if agent's position is valid
+            if agent.pos is not None:
+                pos = self.grid.get_cell_list_contents([agent.pos])
+                current_position = pos[0].position if pos else (None, None)
+            else:
+                current_position = (None, None)  # Default value if position is None
+
+            # Collect activity for each agent with their current position
             self.activity_log.append({
                 "Step": step_number,
                 "Agent_ID": agent.unique_id,
@@ -78,7 +86,8 @@ class ALifeModel(Model):
                 "Gender": agent.gender,
                 "Health": agent.health,    # Log health
                 "Energy": agent.energy,     # Log energy
-                "Hunger": agent.hunger       # Log hunger
+                "Hunger": agent.hunger,     # Log hunger
+                "Position": current_position  # Log position
             })
 
         # Collect data after each step
@@ -95,7 +104,7 @@ class ALifeModel(Model):
         data = self.datacollector.get_agent_vars_dataframe()
         # Save agent data
         if not data.empty:
-            results_filename = 'C:/AIProject/workspace/alife-simulation/data/simulation_results.csv'
+            results_filename = 'C:/AI2/simulation_results.csv'
             self.save_data(data, results_filename)  # Save results to a CSV file
         else:
             print("No agent data to save.")
@@ -118,7 +127,7 @@ class ALifeModel(Model):
         """Save the activity log to a CSV file."""
         if self.activity_log:
             activity_log_df = pd.DataFrame(self.activity_log)
-            activity_log_filename = 'C:/AIProject/workspace/alife-simulation/data/activity_log.csv'
+            activity_log_filename = 'C:/AI2/activity_log.csv'
             
             # Check if the activity log file already exists and prepare to rename it
             if os.path.exists(activity_log_filename):
@@ -128,7 +137,7 @@ class ALifeModel(Model):
                 print(f"Renamed old activity log file to: {new_activity_log_filename}")
 
             # Save the new activity log
-            activity_log_df.to_csv(activity_log_filename, index=False)
+            activity_log_df.to_csv(activity_log_filename, index=False)  # Save the activity log to a CSV file
             print("Activity log saved to activity_log.csv.")
         else:
             print("No activity log to save.")

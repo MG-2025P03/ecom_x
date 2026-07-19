@@ -3,8 +3,8 @@ from model import ALifeModel
 
 def main():
     # Initialize the model with a specific number of Chimpanzees and Bonobos
-    num_chimpanzees = 200  # Adjust the number as needed
-    num_bonobos = 200      # Adjust the number as needed
+    num_chimpanzees = 50  # Adjust the number as needed
+    num_bonobos = 50      # Adjust the number as needed
     max_age = 100          # Define the maximum age for agents
     
     # Pass the max_age to the ALifeModel
