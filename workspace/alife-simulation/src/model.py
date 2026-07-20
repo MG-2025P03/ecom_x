@@ -1,4 +1,4 @@
-# src/model.py
+import numpy as np
 from datetime import datetime
 import os
 import pandas as pd
@@ -6,27 +6,40 @@ from mesa import Model
 from mesa.time import RandomActivation
 from mesa.space import MultiGrid
 from mesa.datacollection import DataCollector
-from agents import ChimpanzeeAgent, BonoboAgent  # Import your agent classes
+from agents import ChimpanzeeAgent, BonoboAgent
+from animals import Prey
+from concurrent.futures import ThreadPoolExecutor
+import random
+import time
 
 class ALifeModel(Model):
     """A model with a certain number of agents."""
-    def __init__(self, num_chimpanzees, num_bonobos, max_age, width=300, height=100):
-        self.max_age = max_age  # Store the maximum age
-        self.num_agents = num_chimpanzees + num_bonobos
-        self.width = width  # Set grid width
-        self.height = height  # Set grid height
+    def __init__(self, num_chimpanzees, num_bonobos, max_age, width=750, height=750, batch_size=10):
+        self.max_age = max_age
+        self.num_agents = num_chimpanzees + num_bonobos + 60  # 15 of each of the 4 types of prey
+        self.width = width
+        self.height = height
         self.grid = MultiGrid(self.width, self.height, True)
         self.schedule = RandomActivation(self)
-        self.agent_id_counter = 0  # Initialize the ID counter
+        self.agent_id_counter = 0
+        self.batch_size = batch_size  # Define the batch size for processing agents
 
-        # Define the river's position (for example, at row 5)
-        self.river_row = height // 2  # Place the river in the middle of the grid
+        # Create arrays for agent data using NumPy
+        self.agent_data = np.zeros((self.num_agents, 5))  # Example shape (num_agents, attributes)
 
-        # Create agents
-        self.create_agents(num_chimpanzees, ChimpanzeeAgent, "male", "female")
-        self.create_agents(num_bonobos, BonoboAgent, "female", "male")
+        # Create chimpanzees and bonobos
+        self.create_agents(num_chimpanzees, ChimpanzeeAgent, (self.width - 1, 0))
+        self.create_agents(num_bonobos, BonoboAgent, (0, 0))
 
-        # Data collector to gather statistics
+        # Define river area
+        self.river_start_y = (self.height // 2) - 3
+        self.river_end_y = (self.height // 2) + 3
+
+        # Create prey animals
+        self.create_prey()
+
+        # Data collector
+        # Correct initialization of DataCollector
         self.datacollector = DataCollector(
             agent_reporters={
                 "Unique_ID": "unique_id",
@@ -40,77 +53,129 @@ class ALifeModel(Model):
                 "Parent_Male": "parent_male",
                 "Parent_Female": "parent_female",
                 "Partner": "partner",
-                # Removed "Activity" from data collection
             }
         )
-
-        # Activity log collector
-        self.activity_log = []  # Initialize a list to collect activity logs
-
-    def create_agents(self, num_agents, agent_class, gender1, gender2):
-        """Create agents of a specific class and add them to the model."""
-        for i in range(num_agents):
-            gender = gender1 if i % 2 == 0 else gender2  # Alternate genders
-            agent = agent_class(self, unique_id=self.next_id(), gender=gender, max_age=self.max_age)
-            self.schedule.add(agent)
-            # Add agents to the grid
-            x = self.random.randrange(self.grid.width)
-            y = self.random.randrange(self.grid.height)
-            self.grid.place_agent(agent, (x, y))
+        self.activity_log = []  # Initialize the activity log
 
     def next_id(self):
         """Generate the next unique ID for an agent."""
         self.agent_id_counter += 1
         return self.agent_id_counter
 
-    def step(self):
-        """Advance the model by one step."""
-        step_number = self.schedule.time + 1  # Get the current step number (incremented for display)
+    def create_agents(self, num_agents, agent_class, position):
+        """Create agents at a specified position."""
+        for i in range(num_agents):
+            agent = agent_class(self, unique_id=self.next_id(), gender="male" if i % 2 == 0 else "female", max_age=self.max_age)
+            self.schedule.add(agent)
+            self.grid.place_agent(agent, position)
 
-        for agent in self.schedule.agents:
-            agent.step(step_number)  # Pass the current step number to each agent
+    def create_prey(self):
+        """Create prey animals scattered throughout the map."""
+        species_list = ["bird", "deer", "warthog"]
+        for species in species_list:
+            for _ in range(15):
+                prey = Prey(self, unique_id=self.next_id(), species=species)
+                self.schedule.add(prey)
+                while True:
+                    x = self.random.randrange(self.width)
+                    y = self.random.randrange(self.height)
+                    if y < self.river_start_y or y > self.river_end_y:
+                        self.grid.place_agent(prey, (x, y))
+                        break
 
-            # Check if agent's position is valid
-            if agent.pos is not None:
-                pos = self.grid.get_cell_list_contents([agent.pos])
-                current_position = pos[0].position if pos else (None, None)
-            else:
-                current_position = (None, None)  # Default value if position is None
+        for _ in range(15):
+            fish = Prey(self, unique_id=self.next_id(), species="fish")
+            self.schedule.add(fish)
+            x = self.random.randrange(self.width)
+            y = self.random.randrange(self.river_start_y, self.river_end_y + 1)
+            self.grid.place_agent(fish, (x, y))
 
-            # Collect activity for each agent with their current position
-            self.activity_log.append({
-                "Step": step_number,
-                "Agent_ID": agent.unique_id,
-                "Activity": agent.activity,
-                "Age": agent.age,
-                "Gender": agent.gender,
-                "Health": agent.health,    # Log health
-                "Energy": agent.energy,     # Log energy
-                "Hunger": agent.hunger,     # Log hunger
-                "Position": current_position  # Log position
-            })
+    def step(self, step_number):
+        """Advance the model by one step using batch processing."""
+        start_time = time.time()
+        # step_number = self.schedule.time + 1  # Increment the step number
 
-        # Collect data after each step
-        self.datacollector.collect(self)  # Collect data after each step
+        # Define batch size
+        # batch_size = 10  # Define an appropriate batch size
+        agents = list(self.schedule.agents)  # Get the list of agents
+        total_agents = len(agents)
+
+        # Process agents in batches
+        with ThreadPoolExecutor() as executor:
+            futures = []
+            for i in range(0, total_agents, self.batch_size):
+                # Create a batch of agents
+                batch = agents[i:i + self.batch_size]
+                # Submit the batch to the executor
+                futures.append(executor.submit(self.process_batch, batch, step_number))
+
+            # Wait for all futures to complete
+            for future in futures:
+                try:
+                    future.result()  # Get the result of the future (may raise exceptions)
+                except Exception as e:
+                    print(f"Error occurred while processing a batch: {e}")
+
+        self.datacollector.collect(self)  # Collect data after all agents have stepped
+        end_time = time.time()
+        print(f"Step {step_number} executed in {end_time - start_time:.2f} seconds")  # Print timing information
+
+    def process_batch(self, batch, step_number):
+        """Process a batch of agents."""
+        for agent in batch:
+            try:
+                # Call the step method for each agent in the batch
+                agent.step(step_number)
+
+                # Collect activity for each agent with their current position
+                current_position = agent.position  # Get the current position of the agent
+                if hasattr(agent, 'activity'):  # Check if the agent has an activity attribute
+                    self.activity_log.append({
+                        "Step": step_number,
+                        "Agent_ID": agent.unique_id,
+                        "Activity": agent.activity,
+                        "Age": agent.age,
+                        "Gender": agent.gender,
+                        "Health": agent.health,    # Log health
+                        "Energy": agent.energy,     # Log energy
+                        "Hunger": agent.hunger,     # Log hunger
+                        "Position": current_position  # Log position
+                    })
+
+            except Exception as e:
+                print(f"Error occurred in agent {agent.unique_id}: {e}")
+
+
+    def run_model(self, steps):
+        """Run the model for a specified number of steps."""
+        total_start_time = time.time()
+        for step in range(steps):
+            self.step(step + 1)
+            if not self.check_population():
+                print("All agents are dead. Ending simulation.")
+                self.save_activity_log()  # Save the activity log before generating data
+                self.generate_data()
+                break
+        else:
+            print("Simulation completed without all agents dying.")
+            self.save_activity_log
+            self.generate_data()
+
+        total_end_time = time.time()
+        print(f"Total execution time: {total_end_time - total_start_time:.2f} seconds")
 
     def check_population(self):
         """Check if there are any living agents."""
-        alive_agents = [agent for agent in self.schedule.agents if agent.status == "alive"]
-        return len(alive_agents) > 0
+        return len([agent for agent in self.schedule.agents if agent.status == "alive"]) > 0
 
     def generate_data(self):
         """Generate the necessary data before ending the simulation."""
-        # Collect and save data
         data = self.datacollector.get_agent_vars_dataframe()
-        # Save agent data
         if not data.empty:
             results_filename = 'C:/AI2/simulation_results.csv'
-            self.save_data(data, results_filename)  # Save results to a CSV file
+            self.save_data(data, results_filename)
         else:
             print("No agent data to save.")
-
-        # Save activity log
-        self.save_activity_log()
 
     def save_data(self, data, filename):
         """Save agent data to CSV."""
@@ -141,18 +206,3 @@ class ALifeModel(Model):
             print("Activity log saved to activity_log.csv.")
         else:
             print("No activity log to save.")
-
-    def run_model(self, steps):
-        """Run the model for a specified number of steps."""
-        for step in range(steps):
-            self.step()
-
-            # Check if the population is zero or negative
-            if not self.check_population():
-                print("All agents are dead. Ending simulation.")
-                self.generate_data()  # Ensure data is generated before ending
-                break  # Exit the loop if no agents are alive
-        else:
-            # If the loop completes normally, generate data
-            print("Simulation completed without all agents dying.")
-            self.generate_data()

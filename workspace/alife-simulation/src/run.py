@@ -3,15 +3,18 @@ from model import ALifeModel
 
 def main():
     # Initialize the model with a specific number of Chimpanzees and Bonobos
-    num_chimpanzees = 50  # Adjust the number as needed
-    num_bonobos = 50      # Adjust the number as needed
-    max_age = 100          # Define the maximum age for agents
-    
+    num_chimpanzees = 25  # Adjust the number as needed
+    num_bonobos = 25      # Adjust the number as needed
+    max_age = 40          # Define the maximum age for agents
+    max_width = 750       # Define the maximum width of the grid
+    max_height = 750      # Define the maximum height of the grid
+    batch_size = 10       # Define the batch size for processing agents
+
     # Pass the max_age to the ALifeModel
-    model = ALifeModel(num_chimpanzees, num_bonobos, max_age)
+    model = ALifeModel(num_chimpanzees, num_bonobos, max_age, max_width, max_height, batch_size)
 
     # Run the model for a specified number of steps
-    steps = 1500  # Adjust the number of steps as needed
+    steps = 5000  # Adjust the number of steps as needed
     print(f"Running the model for {steps} steps.")
     model.run_model(steps)
 
