@@ -3,15 +3,22 @@ import random
 
 class Prey(Agent):
     """Class representing prey animals."""
-    def __init__(self, model, unique_id, species):
+    def __init__(self, model, unique_id, species, gender="unknown"):
         super().__init__(unique_id, model)
         self.species = species
         self.position = (random.randrange(model.width), random.randrange(model.height))
         self.status = "alive"
         self.age = 0
+        self.health = 100
         self.energy = 100
         self.hunger = 0
+        self.genotype = None
         self.max_age = 20  # Maximum age before they die
+        self.activity = ""  # Initialize activity attribute
+        self.activity_log = []  # Log of activities and movements
+        self.gender = gender
+        self.parent_male = None  # Store the unique_id of the male parent
+        self.parent_female = None  # Store the unique_id of the female parent
         self.color = self.set_color()
 
         # Set reproduction age based on species
@@ -84,3 +91,20 @@ class Prey(Agent):
         river_end_y = (self.model.height // 2) + 3
         new_y = random.randint(river_start_y, river_end_y)
         self.position = (new_x, new_y)
+
+    def log_activity(self, step_number):
+        """Log the current activity along with genome information."""
+        activity_entry = {
+            "Step": step_number,
+            "Agent_ID": self.unique_id,
+            "Activity": self.activity,
+            "Age": self.age,
+            "Gender": self.gender,
+            "Health": self.health,
+            "Energy": self.energy,
+            "Hunger": self.hunger,
+            "Position": self.position,
+            "Status": self.status,
+            "Genome": self.genotype  # Save the genome information
+        }
+        self.activity_log.append(activity_entry)
