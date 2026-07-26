@@ -53,12 +53,12 @@ class Prey(Agent):
         """Perform actions: eat, reproduce, or move."""
         if self.hunger > 5:
             self.eat()
-        elif self.age >= self.reproduction_age_range[0]:  # Check if of reproductive age
+        if self.age >= self.reproduction_age_range[0]:  # Check if of reproductive age
             self.reproduce()
-        else:
+        #else:
             # Placeholder for sleep logic
-            pass
-        self.move()  # Move after actions
+        #    pass
+        #self.move()  # Move after actions
 
     def set_color(self):
         """Set color based on species."""

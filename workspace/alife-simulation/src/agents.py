@@ -43,6 +43,17 @@ class PrimateAgent(Agent):
         # Increment age every 12 steps
         if self.steps_taken % 12 == 0:
             self.age += 1
+            
+        # Activity restrictions based on age
+        if self.age < 3:
+            self.activity = "Still a baby"
+            self.log_activity(step_number)
+            return  # Offspring do not perform any activities
+
+        if self.age < 10:
+            self.activity = "Playing, resting, eating, or sleeping"
+            self.log_activity(step_number)
+            return  # Offspring can only play, rest, eat, or sleep
 
         # Increment hunger based on the presence of parents
         if self.has_parents:
@@ -55,23 +66,6 @@ class PrimateAgent(Agent):
                 self.hunger = min(100, self.hunger + 1)  # Ensure hunger does not exceed 100
 
         self.adjust_health_based_on_hunger()  # Adjust health based on hunger
-        self.check_status(step_number)
-
-        if self.check_alive_primates():
-            # Check if the combat should proceed based on probability
-            if random.random() < self.probability["combat"] and self.hunger >= self.threshold["hunger_for_combat"]:  # Only engage in combat if hunger is above a certain threshold
-                nearby_agents = self.model.schedule.agents  # Get nearby agents
-                if self.combat_attempts < self.threshold["combat_attempts_limit"]:  # Limit to 3 combat attempts per step
-                    for agent in nearby_agents:
-                        if agent != self and agent.status == "alive":
-                            if self.get_distance(agent) < self.threshold["combat_distance"]:  # Check if the agent is within combat distance
-                                if random.random() < self.probability["engaging_in_combat"]:  # Check if the agent should engage in combat
-                                    self.engage_in_combat(agent)
-                                    self.combat_attempts += 1
-                else:
-                    self.combat_attempts = 0  # Reset combat attempts for the next step
-        
-        self.apply_social_bonding_health_benefit()  # Apply social bonding health benefit
 
         # Handle reproduction for females
         # Retrieve the partner agent using the unique_id
@@ -93,28 +87,36 @@ class PrimateAgent(Agent):
                     self.move_to_partner(partner)
                 self.partner = partner
                 offspring = self.reproduce()
+                self.log_activity(step_number)
                 if offspring:
                     self.model.schedule.add(offspring)
 
-        # Enforce energy and health limits
-        self.energy = max(0, min(100, self.energy))
-        self.health = max(0, min(100, self.health))
-    
-        # Activity restrictions based on age
-        if self.age < 3:
-            self.activity = "Still a baby"
-
-            return  # Offspring do not perform any activities
-
-        if self.age < 10:
-            self.activity = "Playing, resting, eating, or sleeping"
-            return  # Offspring can only play, rest, eat, or sleep
-        
         # New condition to rest, play, and socialize if energy > 85 and hunger <= 20
         if self.hunger <= self.threshold["hunger_for_resting"]:
             self.rest()  # Resting to regain energy
             self.activity = "Resting, playing, and socializing due to high energy and low hunger"
             return  # Skip the hunting and resource searching logic
+
+        
+        if self.check_alive_primates():
+            # Check if the combat should proceed based on probability
+            if random.random() < self.probability["combat"] and self.hunger >= self.threshold["hunger_for_combat"]:  # Only engage in combat if hunger is above a certain threshold
+                nearby_agents = self.model.schedule.agents  # Get nearby agents
+                if self.combat_attempts < self.threshold["combat_attempts_limit"]:  # Limit to 3 combat attempts per step
+                    for agent in nearby_agents:
+                        if agent != self and agent.status == "alive":
+                            if self.get_distance(agent) < self.threshold["combat_distance"]:  # Check if the agent is within combat distance
+                                if random.random() < self.probability["engaging_in_combat"]:  # Check if the agent should engage in combat
+                                    self.engage_in_combat(agent)
+                                    self.combat_attempts += 1
+                else:
+                    self.combat_attempts = 0  # Reset combat attempts for the next step
+        
+        self.apply_social_bonding_health_benefit()  # Apply social bonding health benefit
+        
+        # Enforce energy and health limits
+        self.energy = max(0, min(100, self.energy))
+        self.health = max(0, min(100, self.health))
 
         # Loop for searching for resources or hunting while hunger >= 40
         for attempt in range(self.threshold["resource_iteration_limit"]):  # Limit to 10 tries
@@ -135,10 +137,7 @@ class PrimateAgent(Agent):
         self.perform_additional_activities()  # Additional activities for energy
         self.interact_with_other_agents()
 
-        #self.activity = "Searching for resources and interacting with others"
-
-        # Log activity with genome information
-        self.log_activity(step_number)
+        self.check_status(step_number)
 
     def check_alive_primates(self):
         """Check if the number of alive primate agents is greater than X."""
@@ -148,18 +147,20 @@ class PrimateAgent(Agent):
 
     def log_activity(self, step_number):
         """Log the current activity along with genome information."""
-        activity_entry = {
-            "Step": step_number,
-            "Agent_ID": self.unique_id,
-            "Activity": self.activity,
-            "Age": self.age,
-            "Gender": self.gender,
-            "Health": self.health,
-            "Energy": self.energy,
-            "Hunger": self.hunger,
-            "Position": self.position,
-            "Genome": self.genotype  # Save the genome information
-        }
+        if self.activity != "":
+            activity_entry = {
+                "Step": step_number,                        # Step number
+                "Agent_ID": self.unique_id,                 # Unique ID
+                "Activity": self.activity,                  # Activity captured during the step
+                "Agent_Type": self.__class__.__name__,      # Add agent type
+                "Age": self.age,                            # Age of the agent
+                "Gender": self.gender,
+                "Health": self.health,
+                "Energy": self.energy,
+                "Hunger": self.hunger,
+                "Position": self.position,
+                "Genome": self.genotype  # Save the genome information
+            }
         self.activity_log.append(activity_entry)
 
     def apply_social_bonding_health_benefit(self):
@@ -224,6 +225,7 @@ class PrimateAgent(Agent):
             self.socialize()  # Socializing can also help improve health
 
         self.activity_log.append((self.steps_taken, self.position, self.activity))
+        self.log_activity(self.steps_taken)
 
     def rest(self):
         """Rest to regain energy and health."""
@@ -232,12 +234,14 @@ class PrimateAgent(Agent):
         self.energy = min(100, self.energy + self.threshold["gain_energy_from_rest"])
         self.health = min(100, self.health + self.threshold["gain_health_from_rest"])  # Gain health while resting
         self.activity = "Resting to regain energy and health"
+        self.log_activity(self.steps_taken)
 
     def socialize(self):
         """Socialize with other agents to regain energy and health."""
         self.energy = min(100, self.energy + self.threshold["gain_energy_from_socializing"])  # Gain energy through socializing
         self.health = min(100, self.health + self.threshold["gain_health_from_socializing"])  # Gain health through socializing
         self.activity = "Socializing to regain energy and health"
+        self.log_activity(self.steps_taken)
 
     def engage_in_combat(self, opponent):
         """Engage in combat with another agent."""
@@ -251,7 +255,7 @@ class PrimateAgent(Agent):
                 self.loser_outcome(opponent)
                 self.activity = "Lost a conflict"
             self.activity_log.append((self.steps_taken, self.position, self.activity))
-
+        self.log_activity(self.steps_taken)
     def winner_outcome(self, opponent):
         """Handle outcomes for the winning agent."""
         # Gain food from the loser
@@ -273,16 +277,21 @@ class PrimateAgent(Agent):
         """Check the status of the agent and update if dead."""
         if self.age > self.max_age:
             self.status = "dead"
-            self.log_death_activity(step_number, "exceeded age limit.")
+            self.activity = f"{self.__class__.__name__} # exceeded age limit."
+            #self.log_death_activity(step_number, "exceeded age limit.")
         elif self.energy <= 0:
             self.status = "dead"
-            self.log_death_activity(step_number, "energy depleted.")
+            self.activity = f"{self.__class__.__name__} # energy was depleted."
+            #self.log_death_activity(step_number, "energy depleted.")
         elif self.health <= 0:
             self.status = "dead"
-            self.log_death_activity(step_number, "health depleted.")
+            self.activity = f"{self.__class__.__name__} # died of injury/health related."
+            #self.log_death_activity(step_number, "health depleted.")
         elif self.hunger >= 80:  # New condition for hunger
             self.status = "dead"
-            self.log_death_activity(step_number, "starvation.")
+            self.activity = f"{self.__class__.__name__} # died of starvation."
+            #self.log_death_activity(step_number, "self.activity = f"{self.__class__.__name__} # {self.unique_id} exceeded age limit.".")
+        self.log_activity(step_number)
 
     def avoid(self, nearby_agents):
         """Avoid getting near chimpanzees or bonobos."""
@@ -390,9 +399,8 @@ class PrimateAgent(Agent):
         prey.status = "dead"  # The prey is now dead
 
          # Log the activity for the prey itself
-        prey.log_activity(self.model.schedule.steps)  # Log the death activity for the prey
-        prey.activity = "Killed by primate"  # Update the last log entry for the prey
-        prey.activity_log.append((self.steps_taken, self.position, prey.activity))
+        prey.activity = "Killed by a Primate during a hunt "  # Update the last log entry for the prey
+        prey.log_activity(self.steps_taken)  # Log the death activity for the prey
 
     def reproduce(self):
             # Check if both parents are alive before allowing reproduction
@@ -470,6 +478,7 @@ class ChimpanzeeAgent(PrimateAgent):
 
     def interact_with_other_agents(self):
         self.interact_with_bonobo_agents()
+        self.log_activity(self.steps_taken)
 
     def interact_with_bonobo_agents(self):
         # Interaction restriction based on age
@@ -504,6 +513,7 @@ class BonoboAgent(PrimateAgent):
 
     def interact_with_other_agents(self):
         self.interact_with_chimpanzee_agents()
+        self.log_activity(self.steps_taken)
 
     def interact_with_chimpanzee_agents(self):
         # Interaction restriction based on age

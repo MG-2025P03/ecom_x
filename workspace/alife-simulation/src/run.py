@@ -3,8 +3,8 @@ from model import ALifeModel
 
 def main():
     # Initialize the model with a specific number of Chimpanzees and Bonobos
-    num_chimpanzees = 200  # Adjust the number as needed
-    num_bonobos = 200      # Adjust the number as needed
+    num_chimpanzees = 20  # Adjust the number as needed
+    num_bonobos = 20      # Adjust the number as needed
     max_age = 40          # Define the maximum age for agents
     max_width = 600       # Define the maximum width of the grid
     max_height = 600      # Define the maximum height of the grid

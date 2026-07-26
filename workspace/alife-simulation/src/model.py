@@ -26,83 +26,87 @@ class ALifeModel(Model):
 
         if probability is None:
             probability = {
-                "mating": 0.05,                  # Probability of mating and reproduction
-                "matingMax": 0.7,               # Probability of mating and reproduction when population is within minimum
-                "combat": 0.4,                  # Probability of engaging in combat
-                "resource_search": 0.5,         # Probability of successfully finding resources
-                "resource_factor": 0.5,         # Factor to adjust resource finding probability based on cooperativeness
-                "resource_finding": 0.8,        # Base probability of finding resources
-                "resource_competition": 0.1,    # Probability of resource competition affecting success
-                "engaging_in_combat": 0.33,     # Probability to proceed with engaging in combat
-                "hunting": 0.6,                 # Probability of successful hunting
-                "pair_with_partner": 0.5        # Probability to pair with a partner
+                "mating": 0.07,                             # Probability of mating and reproduction
+                "matingMax": 0.7,                           # Probability of mating and reproduction when population is within minimum
+                "combat": 0.4,                              # Probability of engaging in combat
+                "resource_search": 0.5,                     # Probability of successfully finding resources
+                "resource_factor": 0.5,                     # Factor to adjust resource finding probability based on cooperativeness
+                "resource_finding": 0.8,                    # Base probability of finding resources
+                "resource_competition": 0.1,                # Probability of resource competition affecting success
+                "engaging_in_combat": 0.33,                 # Probability to proceed with engaging in combat
+                "hunting": 0.6,                             # Probability of successful hunting
+                "pair_with_partner": 0.5                    # Probability to pair with a partner
             }
         if threshold is None:
             threshold = {
                 
-                "avoid_chimpanzee": 2,  # Distance threshold to avoid chimpanzees
-                "avoid_bonobo": 2,  # Distance threshold to avoid bonobos
-                "combat_distance": 1,  # Distance threshold to avoid bonobos
-                "partner_distance": 1,  # Distance threshold to move to partner
+                "avoid_chimpanzee": 2,                      # Distance threshold to avoid chimpanzees
+                "avoid_bonobo": 2,                          # Distance threshold to avoid bonobos
+                "combat_distance": 1,                       # Distance threshold to avoid bonobos
+                "partner_distance": 1,                      # Distance threshold to move to partner
 
-                "reproduction_age": 15,  # Minimum age for reproduction
-                "mating_age": 20,  # Minimum age for mating
-                "max_offsprings": 5,  # Maximum number of offsprings allowed
-                "social_bonding": 5,  # Threshold for social bonding score to trigger benefits
-                "hunting_party_size": 8,  # Maximum size of a hunting party
+                "reproduction_age": 15,                     # Minimum age for reproduction
+                "mating_age": 20,                           # Minimum age for mating
+                "max_offsprings": 5,                        # Maximum number of offsprings allowed
+                "social_bonding": 5,                        # Threshold for social bonding score to trigger benefits
+                "hunting_party_size": 8,                    # Maximum size of a hunting party
                 
-                "hunger_for_hunting": 40,  # Minimum hunger level to trigger hunting behavior
-                "hunger_for_resource_search": 5,  # Minimum hunger level to trigger resource searching
-                "hunger_for_socializing": 30,  # Minimum hunger level to trigger socializing behavior
-                "hunger_for_resting": 10,  # Minimum hunger level to trigger resting behavior
-                "hunger_check_for_combat": 30,  # Minimum hunger level to check for combat behavior
-                "hunger_for_combat": 20,  # Minimum hunger level to trigger combat behavior
+                "hunger_for_hunting": 40,                   # Minimum hunger level to trigger hunting behavior
+                "hunger_for_resource_search": 5,            # Minimum hunger level to trigger resource searching
+                "hunger_for_socializing": 30,               # Minimum hunger level to trigger socializing behavior
+                "hunger_for_resting": 10,                   # Minimum hunger level to trigger resting behavior
+                "hunger_check_for_combat": 30,              # Minimum hunger level to check for combat behavior
+                "hunger_for_combat": 20,                    # Minimum hunger level to trigger combat behavior
                 
-                "energy_for_socializing": 30,  # Minimum energy level to trigger socializing behavior
-                "energy_for_resting": 20,  # Minimum energy level to trigger resting behavior
-                "energy_for_combat": 30,  # Minimum energy level to trigger combat behavior
-                "energy_for_mating": 30,  # Minimum energy level to trigger mating behavior
-                "energy_for_hunting_party": 30,  # Minimum energy level to trigger hunting party formation
+                "energy_for_socializing": 30,               # Minimum energy level to trigger socializing behavior
+                "energy_for_resting": 20,                   # Minimum energy level to trigger resting behavior
+                "energy_for_combat": 30,                    # Minimum energy level to trigger combat behavior
+                "energy_for_mating": 30,                    # Minimum energy level to trigger mating behavior
+                "energy_for_hunting_party": 30,             # Minimum energy level to trigger hunting party formation
                 
-                "energy_cost_of_interaction": 10,  # Energy cost for social interactions
-                "health_cost_of_interaction": 5,  # Health cost for social interactions
+                "energy_cost_of_interaction": 10,           # Energy cost for social interactions
+                "health_cost_of_interaction": 5,            # Health cost for social interactions
 
-                "health_for_socializing": 80,  # Minimum health level to trigger socializing behavior
-                "health_for_resting": 20,  # Minimum health level to trigger resting behavior
-                "health_for_combat": 30,  # Minimum health level to trigger combat behavior
-                "health_for_mating": 30,  # Minimum health level to trigger mating behavior
+                "health_for_socializing": 80,               # Minimum health level to trigger socializing behavior
+                "health_for_resting": 20,                   # Minimum health level to trigger resting behavior
+                "health_for_combat": 30,                    # Minimum health level to trigger combat behavior
+                "health_for_mating": 30,                    # Minimum health level to trigger mating behavior
                 
-                "combat_attempts_limit": 3,  # Limit for combat attempts per step
-                "hunting_attempts_limit": 3,  # Limit for hunting attempts per step
-                "population_threshold": 20,  # Minimum number of alive primates to allow hunting
-                "resource_iteration_limit": 5, # Maximum number of tries to search for resources
+                "combat_attempts_limit": 3,                 # Limit for combat attempts per step
+                "hunting_attempts_limit": 3,                # Limit for hunting attempts per step
+                "population_threshold": 20,                 # Minimum number of alive primates to allow hunting
+                "resource_iteration_limit": 5,              # Maximum number of tries to search for resources
                 
-                "mating_age_min": 20,  # Minimum age to participate in mating
-                "mating_age_max": 30,  # Maximum age to participate in mating
+                "mating_age_min": 20,                       # Minimum age to participate in mating
+                "mating_age_max": 30,                       # Maximum age to participate in mating
 
-                "inc_health_restoration": 5,  # Incremental health restoration per step
-                "inc_energy_restoration": 20,  # Incremental energy restoration per step
-                "inc_hunger_reduction": 5,  # Incremental hunger reduction per step
-                "gain_health_from_rest": 10,  # Health gain from rest
-                "gain_energy_from_rest": 15,  # Energy gain from rest
-                "gain_health_from_socializing": 5,  # Health gain from socializing
-                "gain_energy_from_socializing": 10,  # Energy gain from socializing
+                "inc_health_restoration": 5,                # Incremental health restoration per step
+                "inc_energy_restoration": 20,               # Incremental energy restoration per step
+                "inc_hunger_reduction": 5,                  # Incremental hunger reduction per step
+                "gain_health_from_rest": 10,                # Health gain from rest
+                "gain_energy_from_rest": 15,                # Energy gain from rest
+                "gain_health_from_socializing": 5,          # Health gain from socializing
+                "gain_energy_from_socializing": 10,         # Energy gain from socializing
 
-                "gain_health_from_hunting": 20,  # Health gain from hunting
-                "gain_energy_from_hunting": 40,  # Energy gain from hunting
-                "gain_hunger_reduction_from_hunting": 30,  # Hunger reduction from hunting
+                "gain_health_from_hunting": 20,             # Health gain from hunting
+                "gain_energy_from_hunting": 40,             # Energy gain from hunting
+                "gain_hunger_reduction_from_hunting": 30,   # Hunger reduction from hunting
 
-                "gain_energy_from_hunting_party": 20,  # Energy gain from hunting party
-                "gain_health_from_hunting_party": 10,  # Health gain from hunting party
+                "gain_energy_from_hunting_party": 20,       # Energy gain from hunting party
+                "gain_health_from_hunting_party": 10,       # Health gain from hunting party
                 
-                "gain_health_from_combat": 10,  # Health gain from combat
-                "gain_energy_from_combat": 15,  # Energy gain from combat
+                "gain_health_from_combat": 10,              # Health gain from combat
+                "gain_energy_from_combat": 15,              # Energy gain from combat
 
-                "adjust_health_basedon_hunger": 60  # adjust based on hunger
+                "adjust_health_basedon_hunger": 60,         # adjust based on hunger
+
+                "iteration_display":500                     # display messages every iteration
             }
+            self.probability = probability
+            self.threshold = threshold
 
         # Create arrays for agent data using NumPy
-        self.agent_data = np.zeros((self.num_agents, 5))  # Example shape (num_agents, attributes)
+        self.agent_data = np.zeros((self.num_agents, 5))    # Example shape (num_agents, attributes)
 
         # Create chimpanzees and bonobos
         self.create_agents(num_chimpanzees, ChimpanzeeAgent, (self.width - 1, 0), probability, threshold)
@@ -167,7 +171,7 @@ class ALifeModel(Model):
             y = self.random.randrange(self.river_start_y, self.river_end_y + 1)
             self.grid.place_agent(fish, (x, y))
 
-    def step(self, step_number):
+    def step(self, step_number, batch_time):
         """Advance the model by one step using batch processing."""
         start_time = time.time()
         # step_number = self.schedule.time + 1  # Increment the step number
@@ -198,7 +202,8 @@ class ALifeModel(Model):
 
         self.datacollector.collect(self)  # Collect data after all agents have stepped
         end_time = time.time()
-        print(f"Step {step_number} executed in {end_time - start_time:.2f} seconds, total primates alive: {sum([1 for agent in self.schedule.agents if isinstance(agent, (ChimpanzeeAgent, BonoboAgent)) and agent.status == 'alive'])}, total primates dead: {sum([1 for agent in self.schedule.agents if isinstance(agent, (ChimpanzeeAgent, BonoboAgent)) and agent.status == 'dead'])}")  # Print timing information
+        if step_number % self.threshold["iteration_display"] == 0:
+            print(f"Step {step_number} executed in {end_time - batch_time:.2f} seconds, total primates alive: {sum([1 for agent in self.schedule.agents if isinstance(agent, (ChimpanzeeAgent, BonoboAgent)) and agent.status == 'alive'])}, total primates dead: {sum([1 for agent in self.schedule.agents if isinstance(agent, (ChimpanzeeAgent, BonoboAgent)) and agent.status == 'dead'])}")  # Print timing information
 
     def process_batch(self, batch, step_number):
         """Process a batch of agents."""
@@ -211,30 +216,33 @@ class ALifeModel(Model):
                 # Collect activity for each agent with their current position
                 current_position = agent.position  # Get the current position of the agent
                 if hasattr(agent, 'activity'):  # Check if the agent has an activity attribute
-                    self.activity_log.append({
-                        "Step": step_number,
-                        "Agent_ID": agent.unique_id,
-                        "Activity": agent.activity,
-                        "Age": agent.age,
-                        "Gender": agent.gender,
-                        "Health": agent.health,    # Log health
-                        "Energy": agent.energy,     # Log energy
-                        "Hunger": agent.hunger,     # Log hunger
-                        "Position": current_position,  # Log position
-                        "Status": agent.status,  # Log status (alive or dead)
-                        "Parent_Male": agent.parent_male,  # Log parent male ID
-                        "Parent_Female": agent.parent_female  # Log parent female
-                        })
+                    if self.activity != "":
+                        self.activity_log.append({
+                            "Step": step_number,
+                            "Agent_ID": agent.unique_id,
+                            "Activity": agent.activity,
+                            "Age": agent.age,
+                            "Gender": agent.gender,
+                            "Health": agent.health,    # Log health
+                            "Energy": agent.energy,     # Log energy
+                            "Hunger": agent.hunger,     # Log hunger
+                            "Position": current_position,  # Log position
+                            "Status": agent.status,  # Log status (alive or dead)
+                            "Parent_Male": agent.parent_male,  # Log parent male ID
+                            "Parent_Female": agent.parent_female  # Log parent female
+                            })
             except Exception as e:
                 print(f"Error occurred in agent {agent.unique_id}: {e}")
-                exit
-
 
     def run_model(self, steps):
         """Run the model for a specified number of steps."""
         total_start_time = time.time()
         for step in range(steps):
-            self.step(step + 1)
+            if step % self.threshold["iteration_display"]  == 0:
+                new_time = time.time()
+            else:
+                new_time = total_start_time
+            self.step(step + 1, new_time)
             if self.check_population()== 0:
                 print("All agents are dead. Ending simulation.")
                 self.save_activity_log()  # Save the activity log before generating data
@@ -242,8 +250,24 @@ class ALifeModel(Model):
                 break
         else:
             print("Simulation completed without all agents dying.")
-            self.save_activity_log
-            self.generate_data()
+            # self.save_activity_log
+            if self.activity_log:
+                activity_log_df = pd.DataFrame(self.activity_log)
+                activity_log_filename = 'C:/AI2/activity_log.csv'
+                
+                # Check if the activity log file already exists and prepare to rename it
+                if os.path.exists(activity_log_filename):
+                    timestamp = datetime.now().strftime("%d.%m_%Y-%H.%M")
+                    new_activity_log_filename = f"{activity_log_filename.rsplit('.', 1)[0]} - simulation_{timestamp}.csv"
+                    os.rename(activity_log_filename, new_activity_log_filename)
+                    print(f"Renamed old activity log file to: {new_activity_log_filename}")
+    
+                # Save the new activity log
+                activity_log_df.to_csv(activity_log_filename, index=False)  # Save the activity log to a CSV file
+                print("Activity log saved to activity_log.csv.")
+            else:
+                print("No activity log to save.")
+            #self.generate_data()
 
         total_end_time = time.time()
         print(f"Total execution time: {total_end_time - total_start_time:.2f} seconds")
