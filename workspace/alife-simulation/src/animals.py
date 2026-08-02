@@ -2,8 +2,7 @@ from mesa import Agent
 import random
 
 class Prey(Agent):
-    """Class representing prey animals."""
-    def __init__(self, model, unique_id, species, gender="unknown"):
+    def __init__(self, model, unique_id, species):
         super().__init__(unique_id, model)
         self.species = species
         self.position = (random.randrange(model.width), random.randrange(model.height))
@@ -16,7 +15,7 @@ class Prey(Agent):
         self.max_age = 20  # Maximum age before they die
         self.activity = ""  # Initialize activity attribute
         self.activity_log = []  # Log of activities and movements
-        self.gender = gender
+        # self.gender = gender
         self.parent_male = None  # Store the unique_id of the male parent
         self.parent_female = None  # Store the unique_id of the female parent
         self.color = self.set_color()

@@ -467,14 +467,23 @@ class PrimateAgent(Agent):
             })
         self.hasBeenRecorded = True  # Ensure the flag is set to prevent duplicate logging
 
-class ChimpanzeeAgent(PrimateAgent):
-    def __init__(self, model, probability, threshold, unique_id,  gender="male", max_age=100):
-        genotype = {  # Define genotype for Chimpanzee
-            "aggressiveness": 0.8,
-            "dominance": 0.9,
-            "cooperativeness": 0.2
-        }
-        super().__init__(model, probability, threshold, unique_id, gender, max_age, genotype)
+class ChimpanzeeAgent(Agent):
+    def __init__(self, model, unique_id, gender, max_age, probability, threshold):
+        super().__init__(unique_id, model)  # Correctly initialize the Agent
+        self.gender = gender
+        self.max_age = max_age
+        self.probability = probability
+        self.threshold = threshold
+        self.status = "alive"  # Set initial status
+        self.activity = ""  # Initialize activity
+        self.energy = 100  # Example starting energy
+        self.health = 100  # Example starting health
+        self.hunger = 0  # Example starting hunger
+        self.age = 0  # Initialize age
+        self.position = None  # Initialize position as None
+
+    def step(self, step_number):
+        pass
 
     def interact_with_other_agents(self):
         self.interact_with_bonobo_agents()
@@ -502,14 +511,23 @@ class ChimpanzeeAgent(PrimateAgent):
                     self.activity = "Interacted with bonobos"
 
 
-class BonoboAgent(PrimateAgent):
-    def __init__(self, model, probability, threshold, unique_id, gender="female", max_age=100):
-        genotype = {  # Define genotype for Bonobo
-            "aggressiveness": 0.2,
-            "dominance": 0.3,
-            "cooperativeness": 0.8
-        }
-        super().__init__(model, probability, threshold, unique_id, gender, max_age, genotype)
+class BonoboAgent(Agent):
+    def __init__(self, model, unique_id, gender, max_age, probability, threshold):
+        super().__init__(unique_id, model)  # Correctly initialize the Agent
+        self.gender = gender
+        self.max_age = max_age
+        self.probability = probability
+        self.threshold = threshold
+        self.status = "alive"  # Set initial status
+        self.activity = ""  # Initialize activity
+        self.energy = 100  # Example starting energy
+        self.health = 100  # Example starting health
+        self.hunger = 0  # Example starting hunger
+        self.age = 0  # Initialize age
+        self.position = None  # Initialize position as None
+
+    def step(self, step_number):
+        pass
 
     def interact_with_other_agents(self):
         self.interact_with_chimpanzee_agents()
