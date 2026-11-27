@@ -1,35 +1,39 @@
 services:
   redis:
-    image: redis:alpine
-    networks:
-      - sentinel_net
+    image: redis:7-alpine
+    container_name: redis
+    ports:
+      - "6379:6379"
+    restart: always
 
   ingestor:
     build: ./services/ingestor
-    env_file: .env
+    container_name: ingestor
     environment:
+      - PYTHONUNBUFFERED=1
       - REDIS_HOST=redis
-    depends_on: [redis]
-    networks: [sentinel_net]
+    env_file: .env
+    depends_on:
+      - redis
 
   brain:
     build: ./services/brain
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+    container_name: brain
     environment:
+      - PYTHONUNBUFFERED=1
       - REDIS_HOST=redis
-      - OLLAMA_HOST=http://host.docker.internal:11434
-    depends_on: [redis]
-    networks: [sentinel_net]
+      - OLLAMA_HOST=http://host.docker.internal:11434/api/generate
+    env_file: .env
+    depends_on:
+      - redis
 
   executor:
     build: ./services/executor
-    env_file: .env
+    container_name: executor
     environment:
+      - PYTHONUNBUFFERED=1
       - REDIS_HOST=redis
-    depends_on: [redis]
-    networks: [sentinel_net]
+    env_file: .env
+    depends_on:
+      - redis
 
-networks:
-  sentinel_net:
-    driver: bridge

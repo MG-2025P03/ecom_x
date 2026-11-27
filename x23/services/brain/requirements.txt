@@ -1,3 +1,3 @@
-httpx
-redis
-pydantic
+alpaca-py
+redis>=5.0.0
+requests
