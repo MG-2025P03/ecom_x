@@ -1,6 +1,9 @@
+import base64
+
 import pytest
 from fastapi.testclient import TestClient
 
+import services.product_service.app as product_service
 from services.product_service.app import app, settings
 
 INTERNAL = {"X-Internal-Key": settings.internal_api_key}
@@ -29,6 +32,14 @@ def test_write_requires_admin(client, admin_headers, customer_headers):
     assert client.put(f"/products/{pid}", json={**NEW, "price": 25}, headers=admin_headers).json()["price"] == 25
     assert client.delete(f"/products/{pid}", headers=admin_headers).status_code == 204
     assert client.get(f"/products/{pid}").status_code == 404
+    assert client.get(f"/products/{pid}?include_disabled=true", headers=admin_headers).json()["is_active"] is False
+    assert all(product["id"] != pid for product in client.get("/products").json())
+    assert client.get("/products?include_disabled=true").status_code == 403
+    assert client.post(f"/internal/products/{pid}/reserve", json={"quantity": 1}, headers=INTERNAL).status_code == 404
+    enabled = client.patch(f"/products/{pid}/status", json={"is_active": True}, headers=admin_headers)
+    assert enabled.status_code == 200 and enabled.json()["is_active"] is True
+    assert enabled.json()["disabled_at"] is not None
+    assert client.get(f"/products/{pid}").status_code == 200
 
 
 def test_cache_hits_and_eviction(client, admin_headers):
@@ -44,6 +55,59 @@ def test_cache_hits_and_eviction(client, admin_headers):
 def test_detail_degrades_gracefully_without_review_service(client):
     detail = client.get("/products/1").json()
     assert detail["name"] and detail["rating"] is None and detail["rating_available"] is False
+
+
+def test_product_image_url_and_admin_upload(client, admin_headers, customer_headers, monkeypatch, tmp_path):
+    monkeypatch.setattr(product_service, "IMAGE_DIR", tmp_path)
+    created = client.post(
+        "/products",
+        json={**NEW, "name": "Image Test Product", "image_url": "https://example.com/product.png"},
+        headers=admin_headers,
+    )
+    assert created.status_code == 201
+    product_id = created.json()["id"]
+    assert created.json()["image_url"] == "https://example.com/product.png"
+
+    updated = client.put(f"/products/{product_id}", json=NEW, headers=admin_headers)
+    assert updated.status_code == 200
+    assert updated.json()["image_url"] == "https://example.com/product.png"
+    assert client.post(
+        "/products",
+        json={**NEW, "image_url": "javascript:alert(1)"},
+        headers=admin_headers,
+    ).status_code == 422
+
+    png = base64.b64decode(
+        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/r3sAAAAASUVORK5CYII="
+    )
+    upload_path = f"/products/{product_id}/image"
+    assert client.post(upload_path, files={"file": ("product.png", png, "image/png")}).status_code == 401
+    assert client.post(
+        upload_path,
+        files={"file": ("product.png", png, "image/png")},
+        headers=customer_headers,
+    ).status_code == 403
+    assert client.post(
+        upload_path,
+        files={"file": ("product.svg", b"<svg/>", "image/svg+xml")},
+        headers=admin_headers,
+    ).status_code == 415
+
+    client.get("/products?limit=200")
+    uploaded = client.post(
+        upload_path,
+        files={"file": ("product.png", png, "image/png")},
+        headers=admin_headers,
+    )
+    assert uploaded.status_code == 200
+    image_url = uploaded.json()["image_url"]
+    assert image_url.startswith("/product/images/")
+    listed = client.get("/products?limit=200").json()
+    assert next(item for item in listed if item["id"] == product_id)["image_url"] == image_url
+    image = client.get(image_url.removeprefix("/product"))
+    assert image.status_code == 200
+    assert image.headers["content-type"] == "image/png"
+    assert image.content == png
 
 
 def test_internal_stock_reservation(client):

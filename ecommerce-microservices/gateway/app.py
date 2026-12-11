@@ -38,6 +38,7 @@ HOP_BY_HOP = {"connection", "keep-alive", "proxy-authenticate", "proxy-authoriza
 STRIP_FROM_RESPONSE = HOP_BY_HOP | {"content-encoding"}
 IDEMPOTENT = {"GET", "HEAD", "PUT", "DELETE", "OPTIONS"}
 ATTEMPTS = 3
+MAX_PRODUCT_IMAGE_REQUEST_SIZE = 5 * 1024 * 1024 + 64 * 1024
 
 resolver = ServiceResolver(settings)
 http = httpx.AsyncClient(timeout=10.0, follow_redirects=False)
@@ -83,6 +84,16 @@ async def index():
     return FileResponse(frontend_dir / "index.html")
 
 
+@app.get("/admin", tags=["ops"])
+async def admin():
+    return FileResponse(frontend_dir / "admin.html")
+
+
+@app.get("/admin/transactions", tags=["ops"])
+async def admin_transactions():
+    return FileResponse(frontend_dir / "transactions.html")
+
+
 @app.get("/routes", tags=["ops"])
 async def routes_status():
     out = {}
@@ -111,7 +122,25 @@ async def proxy(full_path: str, request: Request):
         return JSONResponse(status_code=503, headers={"Retry-After": "15"},
                             content={"detail": f"{service} temporarily unavailable (circuit open)"})
 
-    body = await request.body()
+    is_product_image_upload = (
+        request.method == "POST"
+        and len(rest_segments) == 3
+        and rest_segments[0] == "products"
+        and rest_segments[1].isdigit()
+        and rest_segments[2] == "image"
+    )
+    if is_product_image_upload:
+        content_length = request.headers.get("content-length")
+        if content_length and content_length.isdigit() and int(content_length) > MAX_PRODUCT_IMAGE_REQUEST_SIZE:
+            return JSONResponse(status_code=413, content={"detail": "Image upload request is too large"})
+        chunks = bytearray()
+        async for chunk in request.stream():
+            if len(chunks) + len(chunk) > MAX_PRODUCT_IMAGE_REQUEST_SIZE:
+                return JSONResponse(status_code=413, content={"detail": "Image upload request is too large"})
+            chunks.extend(chunk)
+        body = bytes(chunks)
+    else:
+        body = await request.body()
     headers = {k: v for k, v in request.headers.items() if k.lower() not in HOP_BY_HOP}
     headers["X-Request-ID"] = request_id_var.get()
     headers["X-Forwarded-For"] = client_ip

@@ -25,7 +25,7 @@ a { color: inherit; text-decoration: none; }
 
 .site-header { height: 76px; display: flex; align-items: center; justify-content: space-between; padding: 0 7.2%; border-bottom: 1px solid rgba(37,39,34,.08); background: rgba(247,246,242,.96); position: sticky; top: 0; z-index: 5; backdrop-filter: blur(14px); }
 .brand { display: inline-flex; align-items: center; gap: 10px; font-size: 15px; font-weight: 700; letter-spacing: -.5px; }
-.brand-mark { width: 30px; height: 30px; display: inline-grid; place-items: center; background: var(--green); color: var(--white); border-radius: 50%; font-family: var(--serif); font-size: 19px; font-style: italic; }
+.brand-logo { width: 42px; height: 42px; flex: 0 0 auto; object-fit: contain; mix-blend-mode: multiply; }
 .main-nav { display: flex; align-items: center; gap: 36px; margin-left: 60px; }
 .nav-link { border: 0; background: none; color: #777a72; padding: 9px 0; cursor: pointer; font-size: 13px; }
 .nav-link.active, .nav-link:hover { color: var(--ink); }
@@ -90,11 +90,13 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 .sort-box select { height: 100%; padding: 0 9px; border: 0; background: transparent; color: #666b63; outline: 0; font-size: 10px; cursor: pointer; }
 .product-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px 17px; }
 .product-card { min-width: 0; }
+.product-out-of-stock { position: absolute; z-index: 3; top: 12px; right: 12px; padding: 5px 8px; background: #f7e9e4; color: #984b3c; font-size: 8px; font-weight: 700; text-transform: uppercase; letter-spacing: .5px; }
 .product-art { width: 100%; aspect-ratio: 1 / 1.04; position: relative; display: grid; place-items: center; overflow: hidden; cursor: pointer; }
 .product-art:before { content: ""; position: absolute; width: 72%; height: 72%; border-radius: 50%; background: rgba(255,255,255,.34); }
 .product-art:after { content: ""; position: absolute; width: 48%; height: 1px; bottom: 17%; background: rgba(47,54,46,.18); box-shadow: 0 7px 12px rgba(47,54,46,.12); }
 .tone-0 { background: #e8e4d7; }.tone-1 { background: #dfe7dd; }.tone-2 { background: #e8dfd8; }.tone-3 { background: #e9e9df; }.tone-4 { background: #e4e0ea; }.tone-5 { background: #e9e1d3; }
 .product-symbol { z-index: 1; font-size: clamp(54px, 6vw, 87px); line-height: 1; filter: drop-shadow(0 11px 8px rgba(46,49,42,.13)); transition: transform .3s ease; }
+.product-photo { position: absolute; z-index: 1; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .product-card:hover .product-symbol { transform: translateY(-5px) rotate(-4deg); }
 .product-badge { position: absolute; z-index: 2; top: 12px; left: 12px; padding: 6px 8px; background: rgba(255,254,250,.84); text-transform: uppercase; letter-spacing: .8px; font-size: 8px; color: #5e695b; }
 .quick-add { position: absolute; z-index: 2; right: 11px; bottom: 11px; width: 34px; height: 34px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--white); font-size: 19px; cursor: pointer; box-shadow: 0 3px 12px rgba(37,39,34,.1); transition: background .2s, color .2s; }
@@ -106,6 +108,7 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 .text-button:hover { color: var(--green); }
 .product-price { font-size: 12px; font-weight: 600; white-space: nowrap; }
 .product-category { margin: 5px 0 0; font-size: 9px; color: #83867e; text-transform: capitalize; }
+.product-category.sold-out { color: #a24735; font-weight: 600; }
 .product-rating { color: #a67848; font-size: 9px; margin-top: 7px; }
 .product-rating span { color: #8b8d85; }
 .empty-state, .connection-note { text-align: center; padding: 50px 20px; color: var(--muted); }
@@ -133,7 +136,7 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 .orders-empty { background: var(--white); padding: 40px; text-align: center; color: var(--muted); }
 
 .site-footer { min-height: 105px; border-top: 1px solid var(--line); padding: 24px 7.2%; display: flex; align-items: center; justify-content: space-between; color: #777a72; font-size: 10px; }
-.footer-brand { color: var(--ink); font-size: 13px; }.footer-brand .brand-mark { width: 26px; height: 26px; font-size: 16px; }
+.footer-brand { color: var(--ink); font-size: 13px; }.footer-brand .brand-logo { width: 32px; height: 32px; }
 .site-footer p { margin: 0; }.footer-end span { color: #879a70; padding-left: 5px; }
 
 .modal { width: min(460px, calc(100vw - 28px)); max-height: min(88vh, 850px); padding: 28px; border: 0; background: var(--white); color: var(--ink); box-shadow: 0 24px 100px rgba(23,34,27,.25); overflow: auto; }
@@ -170,7 +173,9 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 .product-modal { width: min(720px, calc(100vw - 28px)); padding: 0; }
 .modal-close-float { position: absolute; top: 17px; right: 19px; z-index: 2; width: 34px; height: 34px; border-radius: 50%; background: rgba(255,254,250,.85); }
 .product-detail-layout { display: grid; grid-template-columns: .9fr 1.1fr; min-height: 400px; }
-.detail-art { display: grid; place-items: center; font-size: 100px; background: #e4e8dd; }
+.detail-art { position: relative; display: grid; place-items: center; overflow: hidden; font-size: 100px; background: #e4e8dd; }
+.detail-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.detail-symbol { position: relative; z-index: 1; }
 .detail-copy { padding: 42px 34px 30px; }
 .detail-copy .eyebrow { margin-bottom: 12px; }
 .detail-copy h2 { font-size: 31px; line-height: 1.2; margin-bottom: 9px; }
@@ -204,7 +209,7 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 @media (max-width: 640px) {
   .site-header { height: 66px; padding: 0 18px; }
   .site-header { margin-bottom: 36px; }
-  .brand { gap: 7px; font-size: 13px; }.brand-mark { width: 27px; height: 27px; }
+  .brand { gap: 7px; font-size: 13px; }.brand-logo { width: 34px; height: 34px; }
   .main-nav { display: flex; position: absolute; top: 65px; left: 0; right: 0; height: 36px; justify-content: center; gap: 25px; margin: 0; background: var(--paper); border-bottom: 1px solid var(--line); }
   .nav-link { font-size: 10px; padding: 7px 0; }
   .header-actions { gap: 4px; }.welcome { display: none; }

@@ -12,6 +12,11 @@ const state = {
 
 const byId = (id) => document.getElementById(id);
 const money = (value) => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(value);
+const orderStatusLabel = (status) => ({
+  SHOP_CANCELLED: "Shop Cancellation",
+  SHIPPED: "Shipped",
+  DELIVERED: "Delivered",
+}[status] || status);
 const escapeHtml = (value = "") => String(value).replace(/[&<>"']/g, (char) => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
 }[char]));
@@ -74,6 +79,23 @@ function productIcon(product) {
   return "✳";
 }
 
+function productImageMarkup(product, imageClass, fallbackClass, alt = "") {
+  const image = product.image_url
+    ? `<img class="${imageClass}" data-product-image src="${escapeHtml(product.image_url)}" alt="${escapeHtml(alt)}" loading="lazy">`
+    : "";
+  return `${image}<span class="${fallbackClass}" data-image-fallback aria-hidden="true"${product.image_url ? " hidden" : ""}>${productIcon(product)}</span>`;
+}
+
+function bindProductImageFallbacks(root) {
+  root.querySelectorAll("[data-product-image]").forEach((image) => {
+    image.addEventListener("error", () => {
+      const fallback = image.parentElement?.querySelector("[data-image-fallback]");
+      image.remove();
+      if (fallback) fallback.hidden = false;
+    }, { once: true });
+  });
+}
+
 function renderCategories() {
   const categories = ["all", ...new Set(state.products.map((product) => product.category).filter(Boolean))];
   byId("category-list").innerHTML = categories.map((category) => `
@@ -106,7 +128,8 @@ function renderProducts() {
     <article class="product-card">
       <div class="product-art tone-${index % 6}" data-action="details" data-id="${product.id}">
         <span class="product-badge">${escapeHtml(product.category || "Everyday")}</span>
-        <span class="product-symbol" aria-hidden="true">${productIcon(product)}</span>
+        ${product.stock < 1 ? '<span class="product-out-of-stock">Out of stock</span>' : ""}
+        ${productImageMarkup(product, "product-photo", "product-symbol")}
         <button class="quick-add" type="button" data-action="add" data-id="${product.id}"
           aria-label="Add ${escapeHtml(product.name)} to bag" ${product.stock < 1 ? "disabled" : ""}>+</button>
       </div>
@@ -115,11 +138,12 @@ function renderProducts() {
           <h3><button class="text-button" type="button" data-action="details" data-id="${product.id}">${escapeHtml(product.name)}</button></h3>
           <span class="product-price">${money(product.price)}</span>
         </div>
-        <p class="product-category">${product.stock > 0 ? `${product.stock} in stock` : "Currently out of stock"}</p>
+        <p class="product-category ${product.stock < 1 ? "sold-out" : ""}">${product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}</p>
         <p class="product-rating"><span>✦</span> &nbsp;View product & reviews</p>
       </div>
     </article>
   `).join("");
+  bindProductImageFallbacks(byId("product-grid"));
   byId("empty-products").hidden = products.length > 0;
   byId("product-grid").hidden = products.length === 0;
 }
@@ -145,6 +169,7 @@ function updateAccount() {
   const button = byId("account-button");
   byId("welcome").textContent = state.user ? `Hello, ${state.user.name}` : "";
   button.textContent = state.user ? "Sign out" : "Sign in";
+  byId("admin-link").hidden = state.user?.role !== "ADMIN";
   byId("cart-count").textContent = state.cart.items.reduce((sum, item) => sum + item.quantity, 0);
 }
 
@@ -223,7 +248,7 @@ async function authenticate(email, password, name) {
   await loadCart();
   updateAccount();
   closeDialog(byId("auth-dialog"));
-  showToast(state.authMode === "register" ? "Welcome to Common Goods." : `Welcome back, ${state.user.name}.`);
+  showToast(state.authMode === "register" ? "Welcome to bayong ni MG." : `Welcome back, ${state.user.name}.`);
 }
 
 async function showProduct(id) {
@@ -235,13 +260,13 @@ async function showProduct(id) {
     : "No reviews yet";
   detail.innerHTML = `
     <div class="product-detail-layout">
-      <div class="detail-art" aria-hidden="true">${productIcon(product)}</div>
+      <div class="detail-art">${productImageMarkup(product, "detail-photo", "detail-symbol", product.name)}</div>
       <div class="detail-copy">
         <p class="eyebrow">${escapeHtml(product.category || "The collection")}</p>
         <h2 id="product-name">${escapeHtml(product.name)}</h2>
         <p class="detail-price">${money(product.price)}</p>
         <p class="detail-description">${escapeHtml(product.description)}</p>
-        <p class="detail-stock ${product.stock < 1 ? "sold-out" : ""}">${product.stock > 0 ? `${product.stock} ready to go` : "Currently out of stock"}</p>
+        <p class="detail-stock ${product.stock < 1 ? "sold-out" : ""}">${product.stock > 0 ? `${product.stock} in stock` : "Out of stock"}</p>
         <button class="button button-dark" type="button" data-action="add" data-id="${product.id}" ${product.stock < 1 ? "disabled" : ""}>Add to bag <span aria-hidden="true">＋</span></button>
         <div class="review-block">
           <h3>Kind words <span class="product-rating">${rating}</span></h3>
@@ -260,6 +285,7 @@ async function showProduct(id) {
         </div>
       </div>
     </div>`;
+  bindProductImageFallbacks(detail);
   openDialog("product-dialog");
   loadReviews(product.id);
 }
@@ -280,12 +306,12 @@ async function loadReviews(productId) {
 
 function orderCard(order) {
   const canCancel = ["PLACED", "CONFIRMED"].includes(order.status);
-  const history = order.history.map((entry) => `${escapeHtml(entry.status)}${entry.note ? ` — ${escapeHtml(entry.note)}` : ""}`).join(" · ");
+  const history = order.history.map((entry) => `${escapeHtml(orderStatusLabel(entry.status))}${entry.note ? ` — ${escapeHtml(entry.note)}` : ""}`).join(" · ");
   return `
     <article class="order-card">
       <div class="order-top">
         <div class="order-reference"><strong>Order #${order.id}</strong>Placed ${new Date(order.created_at).toLocaleDateString()}</div>
-        <span class="status-pill">${escapeHtml(order.status.toLowerCase())}</span>
+        <span class="status-pill">${escapeHtml(orderStatusLabel(order.status).toLowerCase())}</span>
       </div>
       <div class="order-items">${order.items.map((item) => `
         <div>${escapeHtml(item.product_name)} <span>× ${item.quantity}</span></div>`).join("")}</div>
@@ -355,8 +381,10 @@ async function checkout() {
     updateAccount();
     closeDialog(byId("cart-dialog"));
     showToast(`Order #${order.id} is in the works.`);
-    await showOrders();
+    showShop();
+    await loadProducts();
   } catch (error) {
+    await loadProducts();
     showToast(error.message);
   }
 }

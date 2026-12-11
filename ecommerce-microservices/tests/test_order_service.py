@@ -70,6 +70,36 @@ def test_cart_checkout_and_cancel(client, fake, customer_headers, admin_headers)
     assert [h["status"] for h in cancelled["history"]] == ["PLACED", "CONFIRMED", "CANCELLED"]
 
 
+def test_shop_cancellation_releases_stock_and_cannot_cancel_shipped_orders(client, fake, customer_headers, admin_headers):
+    client.delete("/cart", headers=customer_headers)
+    client.post("/cart/items", json={"product_id": 1, "quantity": 2}, headers=customer_headers)
+    first_order = client.post("/orders", headers=customer_headers).json()
+    assert fake.stock[1] == 3
+
+    cancelled = client.patch(
+        f"/orders/{first_order['id']}/status",
+        json={"status": "SHOP_CANCELLED"},
+        headers=admin_headers,
+    )
+    assert cancelled.status_code == 200
+    assert cancelled.json()["status"] == "SHOP_CANCELLED"
+    assert cancelled.json()["history"][-1]["note"] == "Cancelled by shop"
+    assert fake.stock[1] == 5
+
+    client.post("/cart/items", json={"product_id": 1, "quantity": 2}, headers=customer_headers)
+    second_order = client.post("/orders", headers=customer_headers).json()
+    order_id = second_order["id"]
+    assert client.patch(f"/orders/{order_id}/status", json={"status": "CONFIRMED"}, headers=admin_headers).status_code == 200
+    assert client.patch(f"/orders/{order_id}/status", json={"status": "SHIPPED"}, headers=admin_headers).status_code == 200
+    shipped_stock = fake.stock[1]
+    assert client.patch(
+        f"/orders/{order_id}/status",
+        json={"status": "SHOP_CANCELLED"},
+        headers=admin_headers,
+    ).status_code == 409
+    assert fake.stock[1] == shipped_stock
+
+
 def test_checkout_fails_cleanly_when_stock_runs_out(client, fake, customer_headers):
     client.delete("/cart", headers=customer_headers)
     client.post("/cart/items", json={"product_id": 1, "quantity": 1}, headers=customer_headers)

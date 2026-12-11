@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <meta name="description" content="Bayong ni MG administration console">
+    <title>Admin — Bayong ni MG</title>
+    <link rel="stylesheet" href="/assets/styles.css?v=4">
+    <link rel="stylesheet" href="/assets/admin.css?v=4">
+    <script src="/assets/admin.js?v=6" defer></script>
+  </head>
+  <body class="admin-body">
+    <header class="site-header admin-header">
+      <a class="brand" href="/" aria-label="Bayong ni MG storefront">
+        <img class="brand-logo" src="/assets/bayong.jpg" alt="bay-X">
+        <span>bayong ni MG</span>
+      </a>
+      <span class="admin-label">ADMIN CONSOLE</span>
+      <a class="button button-outline" href="/">Back to storefront ↗</a>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-intro">
+        <p class="eyebrow">Manage the shop</p>
+        <h1>Good morning,<br><em>administrator.</em></h1>
+        <p>Manage catalogue, accounts, orders, and customer reviews from one place.</p>
+      </section>
+
+      <section class="login-panel admin-panel" id="login-panel">
+        <div>
+          <p class="eyebrow">Restricted area</p>
+          <h2>Sign in with an <em>admin account.</em></h2>
+          <p class="muted">Admin access is required to view or change shop data.</p>
+        </div>
+        <form class="admin-login-form" id="admin-login-form">
+          <label>Email address<input name="email" type="email" autocomplete="username" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+          <p class="admin-error" id="login-error" role="alert"></p>
+          <button class="button button-dark" type="submit">Sign in to admin <span>↗</span></button>
+          <p class="login-hint">Demo: admin@shop.example / admin12345</p>
+        </form>
+      </section>
+
+      <section class="admin-console" id="admin-console" hidden>
+        <div class="console-bar">
+          <div><span class="status-dot"></span><span id="admin-name">Administrator</span><span class="admin-role">ADMIN</span></div>
+          <button class="button button-quiet" id="signout-button" type="button">Sign out</button>
+        </div>
+        <nav class="admin-tabs" aria-label="Admin sections">
+          <button class="admin-tab active" type="button" data-panel="products">Products</button>
+          <button class="admin-tab" type="button" data-panel="users">Users</button>
+          <button class="admin-tab" type="button" data-panel="orders">Orders</button>
+          <button class="admin-tab" type="button" data-panel="reviews">Reviews</button>
+          <a class="admin-tab" href="/admin/transactions">Transactions ↗</a>
+        </nav>
+        <div class="admin-notice" id="admin-notice" role="status" aria-live="polite"></div>
+
+        <section class="admin-panel resource-panel" id="panel-products">
+          <div class="panel-heading">
+            <div><p class="eyebrow">Catalogue</p><h2>Products <em>on the shelf.</em></h2></div>
+            <button class="button button-dark" type="button" data-action="new-product">＋ Add product</button>
+          </div>
+          <div class="table-tools">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="product-search" type="search" placeholder="Search products..." aria-label="Search products"></label>
+            <button class="button button-outline" type="button" data-action="refresh-products">Refresh</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Product</th><th>Category</th><th>Price</th><th>Inventory</th><th>Status</th><th>Actions</th></tr></thead><tbody id="products-body"></tbody></table></div>
+          <p class="panel-footnote">Set inventory and add an image URL or upload a JPEG, PNG, or WebP image when creating or editing a product. Checkout reduces the count; products at zero are marked out of stock and cannot be added to a bag.</p>
+        </section>
+
+        <section class="admin-panel resource-panel" id="panel-users" hidden>
+          <div class="panel-heading">
+            <div><p class="eyebrow">Accounts and access</p><h2>People <em>who shop.</em></h2></div>
+            <button class="button button-dark" type="button" data-action="new-user">＋ Add customer</button>
+          </div>
+          <div class="table-tools">
+            <label class="search-box"><span aria-hidden="true">⌕</span><input id="user-search" type="search" placeholder="Search name or email..." aria-label="Search users"></label>
+            <button class="button button-outline" type="button" data-action="refresh-users">Refresh</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead><tbody id="users-body"></tbody></table></div>
+          <p class="panel-footnote">New accounts are registered as CUSTOMER. Admins can update a user’s name, email, or role. Password changes are not exposed by this API.</p>
+        </section>
+
+        <section class="admin-panel resource-panel" id="panel-orders" hidden>
+          <div class="panel-heading">
+            <div><p class="eyebrow">Fulfilment</p><h2>Orders <em>in motion.</em></h2></div>
+            <button class="button button-outline" type="button" data-action="refresh-orders">Refresh orders</button>
+          </div>
+          <div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Placed</th><th>Total</th><th>Status</th><th>Actions</th></tr></thead><tbody id="orders-body"></tbody></table></div>
+          <p class="panel-footnote">Orders are created through customer checkout. The API supports status changes and cancellation, but has no order-delete endpoint.</p>
+        </section>
+
+        <section class="admin-panel resource-panel" id="panel-reviews" hidden>
+          <div class="panel-heading">
+            <div><p class="eyebrow">Customer feedback</p><h2>Reviews <em>and ratings.</em></h2></div>
+            <button class="button button-outline" type="button" data-action="refresh-reviews">Refresh reviews</button>
+          </div>
+          <div class="review-tools">
+            <label>Product<select id="review-product-select"></select></label>
+            <div class="rating-summary" id="rating-summary">Choose a product to see its ratings.</div>
+          </div>
+          <form class="admin-review-form" id="admin-review-form">
+            <div class="review-form-title"><strong>Write or update your review</strong><span>Reviews are attributed to the signed-in admin.</span></div>
+            <label>Rating<select name="rating"><option value="5">5 — Excellent</option><option value="4">4 — Good</option><option value="3">3 — Okay</option><option value="2">2 — Not great</option><option value="1">1 — Poor</option></select></label>
+            <label class="review-comment">Comment<input name="comment" maxlength="2000" placeholder="Share your thoughts..." required></label>
+            <button class="button button-dark" type="submit">Save my review</button>
+          </form>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Rating</th><th>Reviewer</th><th>Comment</th><th>Actions</th></tr></thead><tbody id="reviews-body"></tbody></table></div>
+          <p class="panel-footnote">Admins can remove any review. The review API only allows editing the signed-in admin’s own review; customer reviews cannot be edited on their behalf.</p>
+        </section>
+      </section>
+    </main>
+
+    <dialog class="modal editor-modal" id="editor-dialog">
+      <div class="modal-head">
+        <div><p class="eyebrow" id="editor-eyebrow">Manage</p><h2 id="editor-title">Edit <em>record.</em></h2></div>
+        <button class="icon-button" type="button" data-close-editor aria-label="Close">×</button>
+      </div>
+      <form class="stack-form editor-form" id="editor-form">
+        <div id="editor-fields"></div>
+        <p class="admin-error" id="editor-error" role="alert"></p>
+        <div class="editor-actions"><button class="button button-outline" type="button" data-close-editor>Cancel</button><button class="button button-dark" id="editor-submit" type="submit">Save changes</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="modal order-modal" id="order-dialog">
+      <div class="modal-head"><div><p class="eyebrow">Order details</p><h2 id="order-title">Order <em>details.</em></h2></div><button class="icon-button" type="button" data-close-editor aria-label="Close">×</button></div>
+      <div id="order-details"></div>
+    </dialog>
+
+    <dialog class="modal order-modal" id="record-dialog">
+      <div class="modal-head"><div><p class="eyebrow" id="record-eyebrow">Record details</p><h2 id="record-title">Details <em>and activity.</em></h2></div><button class="icon-button" type="button" data-close-editor aria-label="Close">×</button></div>
+      <div id="record-details"></div>
+    </dialog>
+  </body>
+</html>

@@ -4,6 +4,8 @@ Python (FastAPI) implementation of the lab *"Microservices-based web application
 stack ("It is possible to use another technological stack"), so each Spring component is replaced by its Python/infra
 equivalent:
 
+[Detailed architecture, request flows, security boundaries, and design trade-offs → `docs/architecture.md`](docs/architecture.md)
+
 | Lab (Spring) | This project |
 |---|---|
 | Spring Boot + Spring Data JPA | FastAPI + SQLAlchemy 2 + Pydantic |
@@ -54,6 +56,8 @@ Only the gateway is published to the host. Services find each other through Cons
   with the shared secret, so the gateway is not the only line of defence.
 * **Product page** – `GET /product/products/{id}` → product-service reads DB/cache, then asks review-service for the rating
   summary through the resilient client. If reviews are down you still get the product (`"rating_available": false`).
+  Products can have an HTTP(S) `image_url` or an admin-uploaded JPEG, PNG, or WebP image (maximum 5 MB); the product
+  image directory is persisted in the `product_images` Compose volume.
 * **Checkout** – order-service (1) loads the cart, (2) re-validates price and stock with product-service, (3) reserves
   stock with an *atomic conditional UPDATE* (`WHERE stock >= qty`, so no overselling), (4) stores the order and empties the
   cart. If anything fails after reservation, reservations are released (saga-style compensation). Cancelling an order also
@@ -71,10 +75,30 @@ docker compose logs -f notification-service    # watch the events arrive
 docker compose up -d --scale product-service=3 # horizontal scaling; Consul + gateway balance across replicas
 ```
 
-The storefront UI is served by the gateway at **http://localhost:8091/**. It includes product search and categories,
+Docker Compose stores the product database, uploaded product images, and the user, order, and review SQLite databases
+in named volumes. Customer accounts, carts, orders, reviews, and uploaded images therefore survive `docker compose
+down`, normal container rebuilds, and computer restarts. After reboot, start Docker Desktop and run
+`docker compose up -d` if the services are not already running. Sign in again if your JWT has expired; the cart
+remains attached to the account. Do not use
+`docker compose down -v` for routine shutdown: `-v` deletes these databases. Back up the Docker volumes before
+removing them or moving the project to another computer. Notification-service's recent-message counters are in memory
+and do not persist.
+
+The storefront UI is branded **Bayong ni MG** (short logo mark: **bay-X**) and is served by the gateway at
+**http://localhost:8091/**. It includes product search and categories,
 sign-in/registration, a server-backed shopping bag, checkout, order tracking/cancellation, and product reviews. It uses
 the gateway APIs directly, so the other services do not need to be exposed to the host. Sign in with
 `john.kowalski@sampledomain.com` / `password123`, or create an account in the UI.
+After checkout, the storefront returns to the shop and reloads product inventory so stock changes are reflected.
+
+The admin console is at **http://localhost:8091/admin**. Sign in with `admin@shop.example` / `admin12345` to create,
+edit, disable, and re-enable products (including inventory quantities) and user accounts; review and manage orders; and
+manage product reviews. Disabling a user or product retains its record and removes it from customer-facing use. The
+transaction register at **http://localhost:8091/admin/transactions** lists checked-out product names and quantities,
+order status history, and disabled user or product records by day, month, or year. Products with zero inventory are
+marked out of stock in the storefront and cannot be added to a bag. Product editing supports an HTTP(S) image URL or
+JPEG/PNG/WebP upload (up to 5 MB); uploaded images persist in `product_images`. Order deletion and editing another
+user's review are not supported by the underlying APIs.
 
 Other useful pages: API docs at http://localhost:8091/docs · Consul http://localhost:8500 · RabbitMQ
 http://localhost:15672 (guest/guest) · gateway `GET /routes` shows the discovered instances and circuit state.
@@ -97,8 +121,28 @@ pytest
 ```
 
 Unit/API tests use FastAPI's `TestClient`, temporary SQLite files, and a fake product service for the order and review
-tests, so no infrastructure is needed. Postman: import `postman/ecommerce.postman_collection.json` and run the folders in
-order (logins store tokens as collection variables; each request carries a status assertion).
+tests, so no infrastructure is needed. Postman collections:
+
+* Import [`postman/service-smoke-tests.postman_collection.json`](postman/service-smoke-tests.postman_collection.json)
+  for read-only checks grouped by service, including JWT authorization and rating aggregation. Start with the Gateway
+  and User Service folders, then run the remaining folders in order. The notification folder is only for local mode.
+* Import [`postman/ecommerce.postman_collection.json`](postman/ecommerce.postman_collection.json) for the broader
+  CRUD/checkout workflow. It changes data (including creating/disabling a product, saving a review, and checking out);
+  use a disposable development database when running it.
+
+Both collections default to the demo accounts and gateway URL. Update the collection variables if your database uses
+different credentials. In Docker Compose, only the gateway is host-published, so service folders use gateway prefixes.
+For direct per-service access, run `scripts/run_local.sh`; the service Swagger pages are at
+`http://localhost:8080/docs` through `http://localhost:8084/docs`.
+
+### Quick verification
+
+* **Aggregate ratings:** yes. `GET /product/products/{id}` includes a `rating` summary with average, review count, and
+  distribution when the review service is available. If it is unavailable, the product response remains successful
+  with `rating_available: false`. The smoke collection checks both this response shape and the review summary endpoint.
+* **JWT authentication and authorization:** yes. Login issues an HS256 bearer token. Protected services validate it
+  locally; the smoke collection checks a valid customer token, a missing-token `401`, and a customer attempting an
+  admin-only operation receiving `403`.
 
 ## API cheat-sheet (through the gateway, `http://localhost:8091`)
 
@@ -106,16 +150,19 @@ order (logins store tokens as collection variables; each request carries a statu
 |---|---|---|
 | `POST /user/api/users/register` · `/login` | – | login returns `access_token` |
 | `GET /user/api/users/me` | user | |
-| `GET/PUT/DELETE /user/api/users[/{id}]` | admin (self for get/put) | |
+| `GET/PUT/DELETE /user/api/users[/{id}]` | admin (self for get/put) | DELETE disables; `PATCH /user/api/users/{id}/status` enables/disables |
+| `GET /admin/transactions` | admin UI | Date-filtered order history and disabled users/products |
 | `GET /product/products` | – | paginated, cached |
 | `GET /product/products/search?q=&category=&min_price=&max_price=&sort=&order=` | – | |
-| `GET /product/products/{id}` | – | includes rating summary |
-| `POST/PUT/DELETE /product/products[/{id}]` | admin | evicts cache |
+| `GET /product/products/{id}` | – | includes rating summary and optional `image_url` |
+| `POST/PUT/DELETE /product/products[/{id}]` | admin | DELETE disables; `PATCH /product/products/{id}/status` enables/disables; evicts cache |
+| `POST /product/products/{id}/image` | admin | Multipart upload; JPEG, PNG, or WebP; maximum 5 MB |
+| `GET /product/images/{filename}` | – | Serves uploaded product images |
 | `GET /product/products/cache/stats` | admin | hits / misses / hit rate |
 | `GET /order/cart` · `POST /order/cart/items` · `DELETE /order/cart/items/{productId}` · `DELETE /order/cart` | user | |
 | `POST /order/orders` | user | checkout |
 | `GET /order/orders[?all=true]` · `GET /order/orders/{id}` | user (admin sees all) | status history = tracking |
-| `PATCH /order/orders/{id}/status` | admin | `PLACED→CONFIRMED→SHIPPED→DELIVERED`, cancel from `PLACED/CONFIRMED` |
+| `PATCH /order/orders/{id}/status` | admin | `PLACED→CONFIRMED→SHIPPED→DELIVERED`; `SHOP_CANCELLED` from `PLACED/CONFIRMED` releases reserved stock |
 | `POST /order/orders/{id}/cancel` | owner/admin | releases stock |
 | `POST /review/reviews` · `GET /review/reviews/mine` | user | one review per user & product (re-post updates) |
 | `GET /review/reviews/product/{id}` · `/summary` | – | average + distribution |
@@ -156,6 +203,8 @@ order (logins store tokens as collection variables; each request carries a statu
 
 * **Config**: `.env` is shared by all containers, but changes still need a container restart. Spring Cloud Config's
   "no redeploy" behaviour would need Consul KV (watch + reload) or similar.
+* **Persistence**: Compose uses named volumes for product, user, order, and review databases. They survive ordinary
+  `docker compose down`, but `docker compose down -v` removes them; keep separate backups for data you cannot recreate.
 * **Cache**: in-process, so with several replicas each has its own copy (up to 10 minutes stale after a write on a
   *different* replica). Use Redis for a shared cache.
 * **Events** are at-least-once with a new connection per publish and no outbox; a crash between DB commit and publish

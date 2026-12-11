@@ -40,7 +40,8 @@ services:
   user-service:
     <<: *service
     build: { context: ., args: { APP_MODULE: "services.user_service.app:app", PORT: "8080" } }
-    environment: { PORT: "8080" }
+    environment: { PORT: "8080", DATA_DIR: "/data" }
+    volumes: [user_data:/data]
 
   product-service:
     <<: *service
@@ -48,6 +49,8 @@ services:
     environment:
       PORT: "8081"
       DATABASE_URL: postgresql+psycopg2://admin:admin@postgres:5432/products
+      PRODUCT_IMAGE_DIR: /data/product-images
+    volumes: [product_images:/data/product-images]
     depends_on:
       consul: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }
@@ -56,12 +59,14 @@ services:
   order-service:
     <<: *service
     build: { context: ., args: { APP_MODULE: "services.order_service.app:app", PORT: "8082" } }
-    environment: { PORT: "8082" }
+    environment: { PORT: "8082", DATA_DIR: "/data" }
+    volumes: [order_data:/data]
 
   review-service:
     <<: *service
     build: { context: ., args: { APP_MODULE: "services.review_service.app:app", PORT: "8083" } }
-    environment: { PORT: "8083" }
+    environment: { PORT: "8083", DATA_DIR: "/data" }
+    volumes: [review_data:/data]
 
   notification-service:
     <<: *service
@@ -76,3 +81,7 @@ services:
 
 volumes:
   pgdata:
+  product_images:
+  user_data:
+  order_data:
+  review_data:

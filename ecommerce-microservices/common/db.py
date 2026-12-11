@@ -3,7 +3,7 @@ import logging
 import time
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine, text
+from sqlalchemy import create_engine, inspect, text
 
 log = logging.getLogger("db")
 
@@ -38,6 +38,19 @@ def init_db(engine, base, retries: int = 30, delay: float = 2.0) -> None:
             log.warning("database not ready (%s) attempt %d/%d", type(exc).__name__, attempt, retries)
             time.sleep(delay)
     raise RuntimeError("database never became available")
+
+
+def add_missing_columns(engine, table: str, columns: dict[str, str]) -> None:
+    """Apply small, idempotent additive migrations after create_all()."""
+    preparer = engine.dialect.identifier_preparer
+    table_name = preparer.quote(table)
+    with engine.begin() as conn:
+        existing = {column["name"] for column in inspect(conn).get_columns(table)}
+        for name, definition in columns.items():
+            if name not in existing:
+                conn.execute(text(
+                    f"ALTER TABLE {table_name} ADD COLUMN {preparer.quote(name)} {definition}"
+                ))
 
 
 def session_dependency(session_factory):

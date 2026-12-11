@@ -18,7 +18,7 @@ settings = Settings("review-service", 8083)
 engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 get_db = session_dependency(SessionLocal)
-get_current_user, _ = build_auth(settings)
+get_current_user, _, _ = build_auth(settings)
 client = ServiceClient(settings)
 
 

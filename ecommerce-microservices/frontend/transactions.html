@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <meta name="description" content="Bayong ni MG transaction and disable history">
+    <title>Transactions — Bayong ni MG</title>
+    <link rel="stylesheet" href="/assets/styles.css?v=3">
+    <link rel="stylesheet" href="/assets/admin.css?v=4">
+    <script src="/assets/transactions.js?v=4" defer></script>
+  </head>
+  <body class="admin-body">
+    <header class="site-header admin-header">
+      <a class="brand" href="/" aria-label="Bayong ni MG storefront">
+        <img class="brand-logo" src="/assets/bayong.jpg" alt="bay-X">
+        <span>bayong ni MG</span>
+      </a>
+      <span class="admin-label">ADMIN ACTIVITY</span>
+      <a class="button button-outline" href="/admin">Back to admin ↗</a>
+    </header>
+
+    <main class="admin-main">
+      <section class="admin-intro">
+        <p class="eyebrow">Orders and lifecycle events</p>
+        <h1>Shop <em>activity.</em></h1>
+        <p>Review checked-out items, order status history, and products or customer accounts that were disabled.</p>
+      </section>
+
+      <section class="admin-console">
+        <div class="admin-panel transaction-panel">
+          <div class="panel-heading">
+            <div><p class="eyebrow">Transaction register</p><h2>Activity <em>by date.</em></h2></div>
+            <button class="button button-outline" id="refresh-activity" type="button">Refresh</button>
+          </div>
+          <div class="transaction-filters">
+            <label>Show by
+              <select id="period">
+                <option value="day">Day</option>
+                <option value="month">Month</option>
+                <option value="year">Year</option>
+              </select>
+            </label>
+            <label id="date-label">Selected day
+              <input id="period-date" type="date">
+            </label>
+            <p class="panel-footnote">Each checkout lists its products and quantities; later status updates appear separately. Disabled records remain visible here.</p>
+          </div>
+          <div class="audit-summary" aria-live="polite">
+            <div><strong id="order-count">—</strong><span>checkouts &amp; status updates</span></div>
+            <div><strong id="user-count">—</strong><span>disabled users</span></div>
+            <div><strong id="product-count">—</strong><span>disabled products</span></div>
+          </div>
+          <div class="admin-notice" id="activity-message" role="status" aria-live="polite"></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Date / time</th><th>Activity</th><th>User</th><th>Checked-out items / records</th><th>Order total / status</th></tr></thead>
+              <tbody id="activity-body"><tr><td class="table-loading" colspan="5">Loading activity…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

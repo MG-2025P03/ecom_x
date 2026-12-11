@@ -1,0 +1,142 @@
+{
+  "info": {
+    "_postman_id": "ce85aa37-98bd-48b0-8c85-2f0793b590be",
+    "name": "Bayong ni MG - Individual Service Smoke Tests",
+    "description": "Read-only service checks through the gateway, plus a local-mode-only notification check. Run folders in order. Login requests save JWTs as collection variables. The notification folder requires scripts/run_local.sh because Compose does not publish that service port.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8091" },
+    { "key": "notificationBaseUrl", "value": "http://localhost:8084" },
+    { "key": "customerEmail", "value": "john.kowalski@sampledomain.com" },
+    { "key": "customerPassword", "value": "password123" },
+    { "key": "adminEmail", "value": "admin@shop.example" },
+    { "key": "adminPassword", "value": "admin12345" },
+    { "key": "productId", "value": "5" },
+    { "key": "token", "value": "" },
+    { "key": "adminToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Gateway",
+      "item": [
+        {
+          "name": "Health",
+          "request": { "method": "GET", "url": "{{baseUrl}}/health" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"gateway is healthy\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "Routes and discovered services",
+          "request": { "method": "GET", "url": "{{baseUrl}}/routes" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"gateway routes are available\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "User Service - JWT and roles",
+      "item": [
+        {
+          "name": "Login as customer (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{customerEmail}}\",\n  \"password\": \"{{customerPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/user/api/users/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"customer login returns a bearer token\", () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.expect(body.access_token).to.be.a(\"string\").and.not.empty;", "pm.collectionVariables.set(\"token\", body.access_token);"] } }]
+        },
+        {
+          "name": "Get current customer (valid JWT)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/user/api/users/me", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"valid bearer token is accepted\", () => pm.response.to.have.status(200));", "pm.test(\"profile has a customer role\", () => pm.expect(pm.response.json().role).to.eql(\"CUSTOMER\"));"] } }]
+        },
+        {
+          "name": "Get current user without token (expects 401)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/user/api/users/me", "auth": { "type": "noauth" } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"missing bearer token is rejected\", () => pm.response.to.have.status(401));"] } }]
+        },
+        {
+          "name": "List users as customer (expects 403)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/user/api/users", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"customer cannot access admin user list\", () => pm.response.to.have.status(403));"] } }]
+        },
+        {
+          "name": "Login as admin (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"password\": \"{{adminPassword}}\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": "{{baseUrl}}/user/api/users/login"
+          },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"admin login returns a bearer token\", () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.expect(body.access_token).to.be.a(\"string\").and.not.empty;", "pm.collectionVariables.set(\"adminToken\", body.access_token);"] } }]
+        },
+        {
+          "name": "List users as admin",
+          "request": { "method": "GET", "url": "{{baseUrl}}/user/api/users", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"admin can access user list\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Product Service - catalogue and aggregate rating",
+      "item": [
+        {
+          "name": "List products",
+          "request": { "method": "GET", "url": "{{baseUrl}}/product/products" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"product list is public\", () => pm.response.to.have.status(200));", "pm.test(\"product list is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"] } }]
+        },
+        {
+          "name": "Get product detail with aggregate rating",
+          "request": { "method": "GET", "url": "{{baseUrl}}/product/products/{{productId}}?include_rating=true" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"product detail is available\", () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test(\"detail includes rating and availability fields\", () => { pm.expect(body).to.have.property(\"rating\"); pm.expect(body.rating_available).to.be.a(\"boolean\"); });", "if (body.rating_available) {", "  pm.test(\"available aggregate includes average, count, and distribution\", () => { pm.expect(body.rating.average_rating).to.be.a(\"number\"); pm.expect(body.rating.review_count).to.be.a(\"number\"); pm.expect(body.rating.distribution).to.be.an(\"object\"); });", "} else {", "  console.warn(\"Rating service unavailable; product details correctly degraded without an aggregate.\");", "}"] } }]
+        },
+        {
+          "name": "Product cache stats (admin JWT)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/product/products/cache/stats", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{adminToken}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"admin can read cache statistics\", () => pm.response.to.have.status(200));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Order Service - customer reads",
+      "item": [
+        {
+          "name": "Get customer cart",
+          "request": { "method": "GET", "url": "{{baseUrl}}/order/cart", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"authenticated cart request succeeds\", () => pm.response.to.have.status(200));"] } }]
+        },
+        {
+          "name": "List customer orders",
+          "request": { "method": "GET", "url": "{{baseUrl}}/order/orders", "auth": { "type": "bearer", "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }] } },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"authenticated order request succeeds\", () => pm.response.to.have.status(200));", "pm.test(\"orders response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Review Service - review and summary reads",
+      "item": [
+        {
+          "name": "List reviews for product",
+          "request": { "method": "GET", "url": "{{baseUrl}}/review/reviews/product/{{productId}}" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"product reviews are public\", () => pm.response.to.have.status(200));", "pm.test(\"reviews response is an array\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"] } }]
+        },
+        {
+          "name": "Get aggregate rating summary",
+          "request": { "method": "GET", "url": "{{baseUrl}}/review/reviews/product/{{productId}}/summary" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"rating summary is public\", () => pm.response.to.have.status(200));", "const body = pm.response.json();", "pm.test(\"summary includes average, count, and 1-5 distribution\", () => { pm.expect(body.average_rating).to.be.a(\"number\"); pm.expect(body.review_count).to.be.a(\"number\"); pm.expect(body.distribution).to.be.an(\"object\"); [\"1\", \"2\", \"3\", \"4\", \"5\"].forEach((rating) => pm.expect(body.distribution).to.have.property(rating)); });", "pm.test(\"distribution counts match review count\", () => pm.expect(Object.values(body.distribution).reduce((sum, count) => sum + count, 0)).to.eql(body.review_count));"] } }]
+        }
+      ]
+    },
+    {
+      "name": "Notification Service - local mode only",
+      "description": "Only works with scripts/run_local.sh, which exposes port 8084 locally. Docker Compose keeps this service private; use docker compose logs -f notification-service there.",
+      "item": [
+        {
+          "name": "Notification consumer stats",
+          "request": { "method": "GET", "url": "{{notificationBaseUrl}}/notifications/stats" },
+          "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test(\"notification service is reachable in local mode\", () => pm.response.to.have.status(200));", "pm.test(\"stats include total\", () => pm.expect(pm.response.json().total).to.be.a(\"number\"));"] } }]
+        }
+      ]
+    }
+  ]
+}

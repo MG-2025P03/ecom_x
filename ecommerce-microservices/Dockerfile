@@ -15,7 +15,7 @@ COPY services ./services
 COPY gateway ./gateway
 COPY frontend ./frontend
 
-RUN useradd --create-home app && chown -R app /app
+RUN useradd --create-home app && mkdir -p /data/product-images && chown -R app /app /data
 USER app
 EXPOSE ${PORT}
 CMD ["sh", "-c", "uvicorn ${APP_MODULE} --host 0.0.0.0 --port ${PORT}"]

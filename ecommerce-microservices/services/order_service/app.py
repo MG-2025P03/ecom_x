@@ -21,7 +21,7 @@ settings = Settings("order-service", 8082)
 engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 get_db = session_dependency(SessionLocal)
-get_current_user, require_admin = build_auth(settings)
+get_current_user, require_admin, _ = build_auth(settings)
 client = ServiceClient(settings)
 INTERNAL = {"X-Internal-Key": settings.internal_api_key}
 
@@ -110,16 +110,17 @@ class OrderOut(BaseModel):
 
 
 class StatusIn(BaseModel):
-    status: str = Field(pattern="^(CONFIRMED|SHIPPED|DELIVERED|CANCELLED)$")
+    status: str = Field(pattern="^(CONFIRMED|SHIPPED|DELIVERED|CANCELLED|SHOP_CANCELLED)$")
     note: str = Field("", max_length=255)
 
 
 TRANSITIONS: Dict[str, Set[str]] = {
-    "PLACED": {"CONFIRMED", "CANCELLED"},
-    "CONFIRMED": {"SHIPPED", "CANCELLED"},
+    "PLACED": {"CONFIRMED", "CANCELLED", "SHOP_CANCELLED"},
+    "CONFIRMED": {"SHIPPED", "CANCELLED", "SHOP_CANCELLED"},
     "SHIPPED": {"DELIVERED"},
     "DELIVERED": set(),
     "CANCELLED": set(),
+    "SHOP_CANCELLED": set(),
 }
 
 
@@ -244,11 +245,12 @@ def _load_order(db: Session, order_id: int, user: CurrentUser) -> Order:
 def _apply_status(order: Order, new_status: str, note: str, db: Session, background: BackgroundTasks) -> None:
     if new_status not in TRANSITIONS[order.status]:
         raise HTTPException(409, f"Cannot move order from {order.status} to {new_status}")
-    if new_status == "CANCELLED":
+    if new_status in {"CANCELLED", "SHOP_CANCELLED"}:
         release_stock([(i.product_id, i.quantity) for i in order.items])
     previous = order.status
     order.status = new_status
-    order.history.append(OrderEvent(status=new_status, note=note or f"{previous} -> {new_status}"))
+    default_note = "Cancelled by shop" if new_status == "SHOP_CANCELLED" else f"{previous} -> {new_status}"
+    order.history.append(OrderEvent(status=new_status, note=note or default_note))
     db.commit()
     emit(background, settings, ORDER_QUEUE, "ORDER_STATUS_CHANGED",
          {"order_id": order.id, "user_id": order.user_id, "from": previous, "to": new_status})

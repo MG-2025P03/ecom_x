@@ -2,15 +2,15 @@
 from datetime import datetime, timezone
 from typing import List, Optional
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Response
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import DateTime, String, func, select
+from sqlalchemy import Boolean, DateTime, String, func, select, true
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from common.app_factory import create_app
 from common.config import Settings
-from common.db import init_db, make_engine, session_dependency, startup_lock
+from common.db import add_missing_columns, init_db, make_engine, session_dependency, startup_lock
 from common.messaging import USER_QUEUE, emit
 from common.security import CurrentUser, build_auth, create_token, hash_password, verify_password
 
@@ -18,7 +18,7 @@ settings = Settings("user-service", 8080)
 engine = make_engine(settings.database_url)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 get_db = session_dependency(SessionLocal)
-get_current_user, require_admin = build_auth(settings)
+get_current_user, require_admin, _ = build_auth(settings)
 
 EMAIL = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
@@ -35,6 +35,8 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[str] = mapped_column(String(20), default="CUSTOMER")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default=true())
+    disabled_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class RegisterIn(BaseModel):
@@ -54,12 +56,18 @@ class UserUpdate(BaseModel):
     role: Optional[str] = Field(None, pattern="^(ADMIN|CUSTOMER)$")  # honoured for admins only
 
 
+class UserStatusIn(BaseModel):
+    is_active: bool
+
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     id: int
     name: str
     email: str
     role: str
+    is_active: bool
+    disabled_at: Optional[datetime]
 
 
 class TokenOut(BaseModel):
@@ -95,7 +103,7 @@ def register(body: RegisterIn, background: BackgroundTasks, db: Session = Depend
 @router.post("/login", response_model=TokenOut)
 def login(body: LoginIn, db: Session = Depends(get_db)):
     user = db.scalar(select(User).where(User.email == body.email.lower()))
-    if not user or not verify_password(body.password, user.password_hash):
+    if not user or not user.is_active or not verify_password(body.password, user.password_hash):
         raise HTTPException(401, "Invalid email or password")  # same message: no user enumeration
     token = create_token(settings, user.id, user.email, user.role)
     return TokenOut(access_token=token, expires_in=settings.jwt_ttl_minutes * 60)
@@ -104,21 +112,26 @@ def login(body: LoginIn, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserOut)
 def me(current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     user = db.get(User, current.id)
-    if not user:
-        raise HTTPException(404, "User no longer exists")
+    if not user or not user.is_active:
+        raise HTTPException(401, "Account is disabled")
     return user
 
 
 @router.get("", response_model=List[UserOut])
-def list_users(skip: int = 0, limit: int = 100, _: CurrentUser = Depends(require_admin), db: Session = Depends(get_db)):
-    return db.scalars(select(User).order_by(User.id).offset(skip).limit(min(limit, 500))).all()
+def list_users(skip: int = Query(0, ge=0), limit: int = Query(100, ge=1, le=500),
+               include_disabled: bool = False, _: CurrentUser = Depends(require_admin),
+               db: Session = Depends(get_db)):
+    stmt = select(User)
+    if not include_disabled:
+        stmt = stmt.where(User.is_active.is_(True))
+    return db.scalars(stmt.order_by(User.id).offset(skip).limit(limit)).all()
 
 
 @router.get("/{user_id}", response_model=UserOut)
 def get_user(user_id: int, current: CurrentUser = Depends(get_current_user), db: Session = Depends(get_db)):
     _self_or_admin(user_id, current)
     user = db.get(User, user_id)
-    if not user:
+    if not user or (not user.is_active and not current.is_admin):
         raise HTTPException(404, "User not found")
     return user
 
@@ -128,7 +141,7 @@ def update_user(user_id: int, body: UserUpdate, current: CurrentUser = Depends(g
                 db: Session = Depends(get_db)):
     _self_or_admin(user_id, current)
     user = db.get(User, user_id)
-    if not user:
+    if not user or (not user.is_active and not current.is_admin):
         raise HTTPException(404, "User not found")
     if body.name is not None:
         user.name = body.name
@@ -147,13 +160,35 @@ def update_user(user_id: int, body: UserUpdate, current: CurrentUser = Depends(g
 
 
 @router.delete("/{user_id}", status_code=204)
-def delete_user(user_id: int, _: CurrentUser = Depends(require_admin), db: Session = Depends(get_db)):
+def delete_user(user_id: int, background: BackgroundTasks, _: CurrentUser = Depends(require_admin),
+                db: Session = Depends(get_db)):
     user = db.get(User, user_id)
     if not user:
         raise HTTPException(404, "User not found")
-    db.delete(user)
+    if user.is_active:
+        user.is_active = False
+        user.disabled_at = user.disabled_at or datetime.now(timezone.utc)
+        emit(background, settings, USER_QUEUE, "USER_DISABLED",
+             {"id": user.id, "name": user.name, "email": user.email})
     db.commit()
     return Response(status_code=204)
+
+
+@router.patch("/{user_id}/status", response_model=UserOut)
+def update_user_status(user_id: int, body: UserStatusIn, background: BackgroundTasks,
+                       _: CurrentUser = Depends(require_admin), db: Session = Depends(get_db)):
+    user = db.get(User, user_id)
+    if not user:
+        raise HTTPException(404, "User not found")
+    changed = user.is_active != body.is_active
+    user.is_active = body.is_active
+    if not body.is_active:
+        user.disabled_at = user.disabled_at or datetime.now(timezone.utc)
+    db.commit()
+    if changed:
+        event = "USER_ENABLED" if body.is_active else "USER_DISABLED"
+        emit(background, settings, USER_QUEUE, event, {"id": user.id, "name": user.name, "email": user.email})
+    return user
 
 
 SEED_CUSTOMERS = [
@@ -179,6 +214,10 @@ def seed() -> None:
 def startup() -> None:
     with startup_lock(engine):
         init_db(engine, Base)
+        add_missing_columns(engine, "users", {
+            "is_active": "BOOLEAN NOT NULL DEFAULT TRUE",
+            "disabled_at": "TIMESTAMP WITH TIME ZONE",
+        })
         seed()
 
 
