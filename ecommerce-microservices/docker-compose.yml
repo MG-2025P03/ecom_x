@@ -1,0 +1,78 @@
+# docker compose up --build            -> whole platform, gateway on http://localhost:8091
+# docker compose up -d --scale product-service=3   -> 3 product instances, load-balanced via Consul
+x-service: &service
+  env_file: .env
+  restart: unless-stopped
+  depends_on:
+    consul: { condition: service_healthy }
+    rabbitmq: { condition: service_healthy }
+
+services:
+  consul:                      # service discovery (Eureka equivalent) - UI at http://localhost:8500
+    image: hashicorp/consul:1.19
+    command: agent -dev -client=0.0.0.0 -ui
+    ports: ["8500:8500"]
+    healthcheck:
+      test: ["CMD", "consul", "members"]
+      interval: 5s
+      retries: 10
+
+  rabbitmq:                    # message broker - UI at http://localhost:15672 (guest/guest)
+    image: rabbitmq:3-management
+    ports: ["5672:5672", "15672:15672"]
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      retries: 10
+
+  postgres:                    # products database
+    image: postgres:16
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin
+      POSTGRES_DB: products
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U admin -d products"]
+      interval: 5s
+      retries: 10
+
+  user-service:
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "services.user_service.app:app", PORT: "8080" } }
+    environment: { PORT: "8080" }
+
+  product-service:
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "services.product_service.app:app", PORT: "8081" } }
+    environment:
+      PORT: "8081"
+      DATABASE_URL: postgresql+psycopg2://admin:admin@postgres:5432/products
+    depends_on:
+      consul: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+
+  order-service:
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "services.order_service.app:app", PORT: "8082" } }
+    environment: { PORT: "8082" }
+
+  review-service:
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "services.review_service.app:app", PORT: "8083" } }
+    environment: { PORT: "8083" }
+
+  notification-service:
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "services.notification_service.app:app", PORT: "8084" } }
+    environment: { PORT: "8084" }
+
+  gateway:                     # the only service reachable from outside
+    <<: *service
+    build: { context: ., args: { APP_MODULE: "gateway.app:app", PORT: "8091" } }
+    environment: { PORT: "8091" }
+    ports: ["8091:8091"]
+
+volumes:
+  pgdata:
