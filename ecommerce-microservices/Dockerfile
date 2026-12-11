@@ -13,6 +13,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY common ./common
 COPY services ./services
 COPY gateway ./gateway
+COPY frontend ./frontend
 
 RUN useradd --create-home app && chown -R app /app
 USER app

@@ -71,8 +71,13 @@ docker compose logs -f notification-service    # watch the events arrive
 docker compose up -d --scale product-service=3 # horizontal scaling; Consul + gateway balance across replicas
 ```
 
-UIs: Consul http://localhost:8500 · RabbitMQ http://localhost:15672 (guest/guest) · gateway `GET /routes` shows the
-discovered instances and circuit state.
+The storefront UI is served by the gateway at **http://localhost:8091/**. It includes product search and categories,
+sign-in/registration, a server-backed shopping bag, checkout, order tracking/cancellation, and product reviews. It uses
+the gateway APIs directly, so the other services do not need to be exposed to the host. Sign in with
+`john.kowalski@sampledomain.com` / `password123`, or create an account in the UI.
+
+Other useful pages: API docs at http://localhost:8091/docs · Consul http://localhost:8500 · RabbitMQ
+http://localhost:15672 (guest/guest) · gateway `GET /routes` shows the discovered instances and circuit state.
 
 Without Docker (no Consul/RabbitMQ; services pinned by URL, events disabled):
 

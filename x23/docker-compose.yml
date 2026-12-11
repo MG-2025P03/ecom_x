@@ -37,3 +37,13 @@ services:
     depends_on:
       - redis
 
+  analyst:
+    build: ./services/analyst
+    container_name: analyst
+    environment:
+      - PYTHONUNBUFFERED=1
+      - REDIS_HOST=redis
+      - CUDA_VISIBLE_DEVICES=-1  # <--- This forces CPU mode
+    env_file: .env
+    depends_on:
+      - redis

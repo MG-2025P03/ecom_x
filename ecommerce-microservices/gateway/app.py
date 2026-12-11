@@ -10,11 +10,13 @@ import logging
 import os
 import time
 from collections import defaultdict, deque
+from pathlib import Path
 
 import httpx
 from fastapi import Request, Response
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from common.app_factory import create_app
 from common.config import Settings
@@ -72,11 +74,13 @@ async def shutdown() -> None:
 app = create_app(settings, "API Gateway", shutdown=shutdown, register=False)
 app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
                    allow_methods=["*"], allow_headers=["*"], expose_headers=["X-Request-ID"])
+frontend_dir = Path(__file__).resolve().parents[1] / "frontend"
+app.mount("/assets", StaticFiles(directory=frontend_dir), name="frontend-assets")
 
 
 @app.get("/", tags=["ops"])
 async def index():
-    return {"service": "api-gateway", "routes": {f"/{p}/**": s for p, s in ROUTES.items()}, "docs": "/docs"}
+    return FileResponse(frontend_dir / "index.html")
 
 
 @app.get("/routes", tags=["ops"])

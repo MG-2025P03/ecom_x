@@ -1,0 +1,8 @@
+tensorflow-cpu>=2.15.0
+pandas
+pandas-ta
+numpy
+redis
+alpaca-py
+joblib
+scikit-learn

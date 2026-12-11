@@ -27,7 +27,8 @@ async def run_ingestor():
 
     # 4. Initialize Alpaca Crypto Stream
     stream = CryptoDataStream(api_key, secret_key)
-    symbol = "ETH/USD"
+    # Retrieve symbol from .env, defaulting to ETH/USD if not found
+    symbol = os.getenv("SYMBOL", "BTC/USD")
 
     async def handle_quote(data):
         try:

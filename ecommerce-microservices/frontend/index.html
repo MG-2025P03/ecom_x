@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f7f6f2">
+    <meta name="description" content="Thoughtful finds for everyday living.">
+    <title>Common Goods — considered essentials</title>
+    <link rel="stylesheet" href="/assets/styles.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href="/" aria-label="Common Goods home">
+        <span class="brand-mark" aria-hidden="true">c.</span>
+        <span>common goods</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <button class="nav-link active" id="shop-link" type="button">Shop</button>
+        <button class="nav-link" id="orders-link" type="button">Your orders</button>
+      </nav>
+      <div class="header-actions">
+        <span class="welcome" id="welcome"></span>
+        <button class="button button-quiet" id="account-button" type="button">Sign in</button>
+        <button class="button button-dark cart-button" id="cart-button" type="button">
+          Bag <span class="cart-count" id="cart-count">0</span>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero" aria-labelledby="hero-title">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="eyebrow-dot"></span> A little more considered</p>
+          <h1 id="hero-title">Good things.<br><em>Good every day.</em></h1>
+          <p class="hero-description">Useful, well-made things for the everyday. Find your next favourite, without the fuss.</p>
+          <button class="button button-dark hero-button" id="discover-button" type="button">Explore the collection <span aria-hidden="true">↘</span></button>
+          <div class="hero-note"><span class="note-stars" aria-hidden="true">✳</span> Thoughtfully picked, fairly priced.</div>
+        </div>
+        <div class="hero-art" aria-label="Illustration of everyday essentials">
+          <div class="art-sun"></div>
+          <div class="art-orbit orbit-one"></div>
+          <div class="art-orbit orbit-two"></div>
+          <div class="art-card art-card-back"><span>made for<br>the everyday</span><i>✳</i></div>
+          <div class="art-vase"><span></span><i></i></div>
+          <div class="art-card art-card-front"><span>little things,<br>lovingly chosen</span><b>c.</b></div>
+          <span class="art-spark spark-one">✳</span>
+          <span class="art-spark spark-two">✦</span>
+          <span class="art-caption">THE GOOD EDIT · NO. 04</span>
+        </div>
+        <div class="hero-bottom"><span>01 — 10</span><span>Objects with a little more thought</span><span>Scroll to discover ↓</span></div>
+      </section>
+
+      <section class="collection section-wrap" id="collection" aria-labelledby="collection-title">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The collection <span class="eyebrow-line"></span></p>
+            <h2 id="collection-title">Everyday, <em>elevated.</em></h2>
+          </div>
+          <p class="section-aside">The little details make a life.<br>Start with something lovely.</p>
+        </div>
+        <div class="shop-tools">
+          <div class="category-list" id="category-list" aria-label="Filter by category"></div>
+          <label class="search-box">
+            <span class="visually-hidden">Search products</span>
+            <span aria-hidden="true">⌕</span>
+            <input id="search-input" type="search" placeholder="Find something..." autocomplete="off">
+          </label>
+          <label class="sort-box">
+            <span class="visually-hidden">Sort products</span>
+            <select id="sort-select">
+              <option value="id:asc">Featured</option>
+              <option value="name:asc">Name A–Z</option>
+              <option value="price:asc">Price: low to high</option>
+              <option value="price:desc">Price: high to low</option>
+            </select>
+          </label>
+        </div>
+        <div class="product-grid" id="product-grid" aria-live="polite"></div>
+        <div class="empty-state" id="empty-products" hidden>
+          <span class="empty-icon">✳</span>
+          <h3>Nothing on this shelf just yet.</h3>
+          <p>Try a different search or category.</p>
+        </div>
+        <div class="connection-note" id="connection-note" hidden>
+          <strong>We can't reach the shop right now.</strong>
+          <span>Check that the microservices are running, then try again.</span>
+          <button class="button button-outline" id="retry-button" type="button">Try again</button>
+        </div>
+      </section>
+
+      <section class="orders-section section-wrap" id="orders-section" hidden>
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">The good stuff, on its way</p>
+            <h2>Your <em>orders.</em></h2>
+          </div>
+          <button class="button button-outline" id="back-to-shop" type="button">Back to the shop</button>
+        </div>
+        <div class="orders-list" id="orders-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <a class="brand footer-brand" href="/"><span class="brand-mark">c.</span><span>common goods</span></a>
+      <p>Small things. Good living.</p>
+      <span class="footer-end">Made for everyday <span aria-hidden="true">✳</span></span>
+    </footer>
+
+    <dialog class="modal" id="auth-dialog" aria-labelledby="auth-title">
+      <div class="modal-head">
+        <div><p class="eyebrow">Welcome to the good side</p><h2 id="auth-title">Sign in <em>and settle in.</em></h2></div>
+        <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="auth-tabs" role="tablist">
+        <button class="auth-tab selected" type="button" data-auth-mode="login" role="tab" aria-selected="true">Sign in</button>
+        <button class="auth-tab" type="button" data-auth-mode="register" role="tab" aria-selected="false">Create account</button>
+      </div>
+      <form class="stack-form" id="auth-form">
+        <label id="name-field" hidden>Your name<input name="name" autocomplete="name" minlength="1" maxlength="255"></label>
+        <label>Email address<input name="email" type="email" autocomplete="email" required></label>
+        <label>Password<input name="password" type="password" autocomplete="current-password" minlength="8" maxlength="128" required></label>
+        <p class="form-error" id="auth-error" role="alert"></p>
+        <button class="button button-dark button-wide" id="auth-submit" type="submit">Sign in <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="modal-footnote">Demo account: <strong>john.kowalski@sampledomain.com</strong><br>Password: <strong>password123</strong></p>
+    </dialog>
+
+    <dialog class="modal side-modal" id="cart-dialog" aria-labelledby="cart-title">
+      <div class="modal-head">
+        <div><p class="eyebrow">A few good things</p><h2 id="cart-title">Your <em>bag.</em></h2></div>
+        <button class="icon-button" type="button" data-close aria-label="Close">×</button>
+      </div>
+      <div class="cart-content" id="cart-content"></div>
+    </dialog>
+
+    <dialog class="modal product-modal" id="product-dialog" aria-labelledby="product-name">
+      <button class="icon-button modal-close-float" type="button" data-close aria-label="Close">×</button>
+      <div id="product-detail"></div>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
