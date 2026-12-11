@@ -1,2 +1,2 @@
-# x23
-Automated Trading Bot (Vizja, IT Project)
+# ecom_x
+ECommerce with microservices
