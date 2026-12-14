@@ -88,6 +88,31 @@
 .activity-items small { color: var(--muted); font-size: 8px; }
 .activity-items .pill { font-size: 7px; }
 
+.admin-label, .admin-tab { color: #a4aca3; }
+.admin-login-form label, .editor-form label, .review-tools label, .admin-review-form label,
+.transaction-filters label { color: #c1c8bf; }
+.admin-error { color: #f0a99b; }
+.console-bar { background: #202b22; border-color: #354638; color: #d0dbcf; }
+.admin-role { background: #344435; color: #c2d9b8; }
+.admin-tab.active { color: var(--green); }
+.admin-notice:not(:empty) { background: #29372b; color: #b5d3b8; border-left-color: #83aa8d; }
+.admin-notice.error { background: #482b28; color: #f0a99b; border-left-color: #c77b68; }
+.table-tools .search-box, .admin-login-form input, .editor-form input, .editor-form select,
+.review-tools select, .admin-review-form input, .admin-review-form select,
+.order-status, .transaction-filters input, .transaction-filters select { background: #141815; color: var(--ink); }
+.admin-console th { background: #252c26; color: #b1b9b0; }
+.admin-console td { border-top-color: #343b35; color: #c1c8bf; }
+.admin-console tbody tr:hover { background: #222823; }
+.button-danger { color: #f0a99b; border-color: #68443d; }
+.pill, .inventory-pill { background: #29372b; color: #b5d3b8; }
+.pill.admin { background: #3d3027; color: #e2b28f; }
+.pill.inactive, .inventory-pill.out-of-stock { background: #482b28; color: #f0a99b; }
+.panel-footnote, .table-empty, .table-loading { color: #a2aaa0; }
+.rating-summary { color: #e1c08e; background: #342f23; }
+.admin-review-form { background: #202520; }
+.detail-cell, .audit-summary > div { background: #252c26; }
+.detail-list-row { color: #c1c8bf; }
+
 @media (max-width: 720px) {
   .admin-header { height: 64px; padding: 0 17px; }
   .admin-label { display: none; }

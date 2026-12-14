@@ -1,13 +1,13 @@
 :root {
-  color-scheme: light;
-  --paper: #f7f6f2;
-  --white: #fffefa;
-  --ink: #252722;
-  --muted: #73766d;
-  --line: #e6e5de;
-  --green: #355747;
-  --green-dark: #284537;
-  --lime: #d6e5a6;
+  color-scheme: dark;
+  --paper: #111411;
+  --white: #1b201c;
+  --ink: #e7e9e3;
+  --muted: #a2aaa0;
+  --line: #343b35;
+  --green: #83aa8d;
+  --green-dark: #688e73;
+  --lime: #c4dda0;
   --clay: #d88d68;
   --serif: "Playfair Display", Georgia, serif;
   --sans: "DM Sans", "Segoe UI", sans-serif;
@@ -198,6 +198,53 @@ h2 { font-family: var(--serif); font-size: clamp(33px, 3.4vw, 45px); letter-spac
 .toast { position: fixed; left: 50%; bottom: 25px; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; background: #263d31; color: #fff; padding: 12px 17px; z-index: 10; font-size: 11px; box-shadow: 0 7px 24px rgba(20,30,22,.2); transition: .2s ease; }
 .toast.visible { opacity: 1; transform: translate(-50%, 0); }
 .loading { grid-column: 1/-1; padding: 40px; text-align: center; color: var(--muted); }
+
+body { background: var(--paper); }
+.site-header { border-bottom-color: rgba(231,233,227,.1); background: rgba(17,20,17,.96); }
+.brand-logo { mix-blend-mode: screen; }
+.nav-link { color: #a4aca3; }
+.button-outline { border-color: #4a544b; }
+.button-outline:hover { color: var(--green); }
+.button-quiet:hover, .text-button:hover { color: var(--green); }
+.hero { background: #1b241d; }
+.eyebrow { color: #a6b69e; }
+.hero-description, .hero-note { color: #b0b8ad; }
+.art-sun { background: #344435; }
+.art-orbit { border-color: rgba(164,194,163,.22); }
+.art-caption, .hero-bottom { color: #a2ac9f; }
+.hero-bottom { border-top-color: rgba(231,233,227,.16); }
+.category-chip { border-color: #343b35; color: #b1b8af; }
+.search-box, .sort-box { border-color: #343b35; background: rgba(255,255,255,.025); }
+.search-box { color: #aab2a9; }
+.search-box input::placeholder { color: #889188; }
+.sort-box select { color: #d0d5ce; }
+.product-out-of-stock { background: #482b28; color: #f0a99b; }
+.tone-0 { background: #38372f; }.tone-1 { background: #2b382e; }.tone-2 { background: #3a302b; }.tone-3 { background: #35382e; }.tone-4 { background: #35313d; }.tone-5 { background: #3b352b; }
+.product-art:before { background: rgba(255,255,255,.08); }
+.product-art:after { background: rgba(231,233,227,.16); box-shadow: 0 7px 12px rgba(0,0,0,.2); }
+.product-badge { background: rgba(20,25,21,.88); color: #d0dbcf; }
+.quick-add { box-shadow: 0 3px 12px rgba(0,0,0,.35); }
+.product-category.sold-out, .detail-stock.sold-out { color: #f0a99b; }
+.product-rating { color: #d6b17c; }
+.product-rating span { color: #aab2a9; }
+.status-pill { background: #29372b; color: #b5d3b8; }
+.order-items { color: #c1c8bf; }
+.site-footer { color: #a4aca3; }
+.modal::backdrop { background: rgba(0,0,0,.72); }
+.icon-button, .auth-tab, .remove-item { color: #aab2a9; }
+.auth-tab.selected { color: var(--green); }
+.stack-form label { color: #c1c8bf; }
+.stack-form input, .review-form select, .review-form input { background: #141815; color: var(--ink); }
+.modal-footnote { color: #a2aaa0; }
+.modal-footnote strong { color: #d0d5ce; }
+.cart-thumb { background: #303a31; }
+.modal-close-float { background: rgba(27,32,28,.9); color: var(--ink); }
+.detail-art { background: #283329; }
+.detail-description, .review-item p, .login-prompt { color: #b1b8af; }
+.detail-stock { color: #a8c9a2; }
+.review-item { border-bottom-color: var(--line); }
+.review-empty { color: #a2aaa0; }
+.toast { background: #263d31; }
 
 @media (max-width: 900px) {
   .site-header { padding: 0 5%; }

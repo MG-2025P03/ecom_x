@@ -5,6 +5,7 @@ stack ("It is possible to use another technological stack"), so each Spring comp
 equivalent:
 
 [Detailed architecture, request flows, security boundaries, and design trade-offs → `docs/architecture.md`](docs/architecture.md)
+· [Complete class diagram with attributes and methods → `docs/class_diagram.md`](docs/class_diagram.md)
 
 | Lab (Spring) | This project |
 |---|---|
@@ -87,7 +88,8 @@ and do not persist.
 The storefront UI is branded **Bayong ni MG** (short logo mark: **bay-X**) and is served by the gateway at
 **http://localhost:8091/**. It includes product search and categories,
 sign-in/registration, a server-backed shopping bag, checkout, order tracking/cancellation, and product reviews. It uses
-the gateway APIs directly, so the other services do not need to be exposed to the host. Sign in with
+the gateway APIs directly, so the other services do not need to be exposed to the host. The storefront, admin console,
+and transaction register use a coordinated dark theme. Sign in with
 `john.kowalski@sampledomain.com` / `password123`, or create an account in the UI.
 After checkout, the storefront returns to the shop and reloads product inventory so stock changes are reflected.
 

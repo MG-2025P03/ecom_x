@@ -23,10 +23,16 @@ def test_rating_aggregation_and_upsert(client):
         assert r.status_code == 201
     summary = client.get("/reviews/product/7/summary").json()
     assert summary["review_count"] == 3 and summary["average_rating"] == 4.0
+    own_review = next(review for review in client.get("/reviews/mine", headers=bearer(3, "u3@example.com", "CUSTOMER")).json()
+                      if review["product_id"] == 7)
+    assert own_review["rating"] == 3
 
     again = client.post("/reviews", json={"product_id": 7, "rating": 1}, headers=bearer(1, "u1@example.com", "CUSTOMER"))
     assert again.status_code == 200  # same user -> update, not a second review
-    assert client.get("/reviews/product/7/summary").json()["review_count"] == 3
+    updated_summary = client.get("/reviews/product/7/summary").json()
+    assert updated_summary["review_count"] == 3
+    assert updated_summary["average_rating"] == 2.67
+    assert updated_summary["distribution"] == {"1": 1, "2": 0, "3": 1, "4": 1, "5": 0}
 
 
 def test_validation_and_unknown_product(client, customer_headers):

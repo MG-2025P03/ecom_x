@@ -9,6 +9,7 @@ def test_storefront_and_assets_are_served():
         admin_page = client.get("/admin")
         transactions_page = client.get("/admin/transactions")
         stylesheet = client.get("/assets/styles.css")
+        admin_stylesheet = client.get("/assets/admin.css")
         script = client.get("/assets/app.js")
         admin_script = client.get("/assets/admin.js")
         transactions_script = client.get("/assets/transactions.js")
@@ -23,6 +24,8 @@ def test_storefront_and_assets_are_served():
     assert "activity." in transactions_page.text
     assert "Checked-out items / records" in transactions_page.text
     assert stylesheet.status_code == 200 and "product-grid" in stylesheet.text
+    assert "color-scheme: dark" in stylesheet.text
+    assert admin_stylesheet.status_code == 200 and "#141815" in admin_stylesheet.text
     assert script.status_code == 200 and "loadProducts" in script.text
     assert admin_script.status_code == 200 and "loadUsers" in admin_script.text
     assert "SHOP_CANCELLED" in admin_script.text and "Shop Cancellation" in admin_script.text

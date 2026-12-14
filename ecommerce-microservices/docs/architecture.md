@@ -9,7 +9,8 @@ The storefront brand is **Bayong ni MG**, using **bay-X** as its compact logo ma
 Download the [Word edition](ecommerce_platform_architecture.docx). Its reusable diagrams are available separately:
 [system architecture](images/system_architecture.png) · [API routing and responsibilities](images/api_routing_responsibilities.png) ·
 [authentication](images/authentication_flow.png) · [checkout](images/checkout_sequence.png) ·
-[event pipeline](images/event_pipeline.png).
+[event pipeline](images/event_pipeline.png). The complete class diagram, including model/schema attributes and
+implemented methods, is documented in [class_diagram.md](class_diagram.md) and in the Word edition.
 
 ## 1. Goals and scope
 

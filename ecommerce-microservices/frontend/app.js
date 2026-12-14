@@ -301,6 +301,20 @@ async function loadReviews(productId) {
   } catch (error) {
     list.innerHTML = '<p class="review-empty">Reviews are taking a little break. Please try again later.</p>';
     console.error("Could not load reviews", error);
+    return;
+  }
+  if (!state.user || state.activeProduct?.id !== productId) return;
+  try {
+    const reviews = await api("/review/reviews/mine");
+    const myReview = reviews.find((review) => review.product_id === productId);
+    const form = byId("review-form");
+    if (myReview && form && state.activeProduct?.id === productId) {
+      form.elements.rating.value = String(myReview.rating);
+      form.elements.comment.value = myReview.comment;
+    }
+  } catch (error) {
+    console.error("Could not load your saved review", error);
+    showToast(`Could not load your saved rating: ${error.message}`);
   }
 }
 

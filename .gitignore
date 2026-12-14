@@ -7,3 +7,8 @@ workspace/alife-simulation/data/activity_log.csv
 workspace/alife-simulation/data/simulation_results - simulation_14.07_2026-01.47.csv
 workspace/alife-simulation/data/simulation_results - simulation_14.07_2026-02.21.csv
 workspace/alife-simulation/data/simulation_results - simulation_14.07_2026-02.41.csv
+
+# Local x23 credentials and runtime environment
+x23/.env
+x23/**/__pycache__/
+x23/**/*.py[cod]
