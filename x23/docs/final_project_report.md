@@ -85,10 +85,16 @@ The design separates quote ingestion, analysis, policy decisions and order execu
 
 - **13 tests passed** using `python -m unittest discover -s tests -v`.
 - **Syntax compilation passed** for `shared`, `services`, `demo.py` and `tests`.
-- **Benchmark:** 10,000 decision-plus-sizing iterations; mean 0.011706 ms, median 0.009200 ms, p95 0.011800 ms in one local run. These figures are a microbenchmark, not a production latency claim.
+- **Benchmark (2026-12-19, Windows 11 / CPython 3.14.5):** 10,000 decision-plus-sizing iterations; mean 0.009873 ms, median 0.008200 ms, p95 0.012900 ms in the recorded run. These figures are a microbenchmark, not a production latency claim; see `docs/validation/benchmark_results.json`.
 - **Demo:** deterministic fixture produces `BUY` with `buy_conditions_confirmed`; $1,000 simulated cash at 10% sizing estimates $100 notional and 0.0396 ETH at the fixture price. No external API or order is called. See `docs/validation/demo_evidence.json`.
 - **Container build:** `docker compose config --quiet` passed; `docker compose build` built all four images. Each image successfully imported its service module and shared policy/sizing modules in a no-credentials container smoke check.
 - **External integration:** Alpaca, Redis and Ollama workflow was not exercised in this validation; paper credentials and external service readiness were not used as test dependencies.
+
+### Diagrams
+
+The updated documentation includes a conceptual [main user workflow](images/main_user_workflow.png), [connected-components view](images/connected_components.png), [data/service integrations diagram](images/data_service_integrations.png), and [updated system architecture](images/updated_architecture.png). The workflow describes one quote cycle; the Analyst and Brain independently subscribe to `market_ticks`.
+
+![Updated x23 system architecture](images/updated_architecture.png)
 
 ### Defects found and addressed
 

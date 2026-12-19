@@ -66,6 +66,7 @@ The Compose configuration and all four Docker images have been validated; each b
 - [Automated Trading Bot Word guide](./docs/automated_trading_bot.docx)
 - [Final project report](./docs/final_project_report.md)
 - [Validation package and results](./docs/validation/README.md)
+- [Updated architecture diagrams](./docs/images/updated_architecture.png), [user workflow](./docs/images/main_user_workflow.png), [connected components](./docs/images/connected_components.png), and [service integrations](./docs/images/data_service_integrations.png)
 - [Presentation slide deck](./docs/presentation.pptx) and [speaker notes](./docs/presentation_notes.md)
 - [Reproducible demo output](./docs/validation/demo_evidence.json)
 
